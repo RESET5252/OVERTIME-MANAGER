@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17336b">
+<meta name="description" content="월별 초과근무시간과 실제 수당을 관리하는 계산기">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>연간 초과근무수당 관리</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#172033;background:#f3f5fa}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 13px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:650px;margin:auto}.top{padding:18px 4px 12px}h1{font-size:22px;margin:0 0 5px}.muted{color:#64748b;font-size:12px;line-height:1.5}
+.card{background:white;border:1px solid #e3e8f1;border-radius:16px;padding:15px;margin:11px 0;box-shadow:0 3px 12px #17203308}
+h2{font-size:15px;margin:0 0 12px}.line{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{min-width:0}label{display:block;color:#526078;font-size:12px;margin:0 0 5px}
+input,select{width:100%;min-width:0;border:1px solid #d5ddea;border-radius:10px;padding:11px 10px;font:inherit;font-size:15px;background:white;color:#172033}
+input:focus,select:focus{outline:2px solid #bfdbfe;border-color:#3b82f6}
+button{border:0;border-radius:10px;padding:11px 13px;font:inherit;font-weight:650;cursor:pointer}.primary{background:#2458bd;color:white}.soft{background:#eaf0fa;color:#28436e}.danger{background:#fff0f0;color:#a33}.small{font-size:12px;padding:7px 9px}
+.yearbar{display:flex;gap:8px;align-items:center}.yearbar select{width:auto;flex:1}
+.monthgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.month{background:#f6f8fc;border:1px solid #e1e7f0;border-radius:11px;padding:10px 7px;text-align:left;color:#26344b}
+.month.active{border:2px solid #3267c8;background:#edf4ff;padding:9px 6px}
+.month b{display:block;font-size:14px}.month span{display:block;color:#64748b;font-size:11px;margin-top:3px;line-height:1.4}
+.pill{display:inline-block;background:#e8effb;color:#31538a;border-radius:20px;padding:3px 7px;font-size:10px}
+.result{background:#17336b;color:white;border-radius:15px;padding:16px}
+.result .cap{font-size:12px;color:#cbd8f4}.big{font-size:28px;font-weight:750;margin:3px 0 12px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #ffffff26;font-size:12px}.kv span{color:#cbd8f4}.kv strong{text-align:right}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}.actions button{flex:1}
+.entry{display:grid;grid-template-columns:1fr auto auto;gap:7px;align-items:center;padding:8px 0;border-top:1px solid #edf0f5;font-size:13px}
+.entry:first-of-type{border-top:0}.entry small{display:block;color:#64748b;font-size:11px}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.stat{background:#f5f7fb;border-radius:11px;padding:10px}.stat span{display:block;color:#64748b;font-size:11px}.stat b{display:block;margin-top:3px;font-size:16px}
+.notice{font-size:11px;color:#64748b;line-height:1.55;margin:10px 2px}
+.empty{padding:10px 0;color:#94a3b8;font-size:12px}
+@media(max-width:370px){.monthgrid{gap:5px}.month{padding:9px 5px}.big{font-size:24px}}
+
+details.settings>summary{font-weight:700;cursor:pointer;list-style:none}
+details.settings>summary::-webkit-details-marker{display:none}
+details.settings>summary:after{content:"＋";float:right;color:#64748b}
+details.settings[open]>summary:after{content:"－"}
+.month{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.month span{display:block;white-space:normal;line-height:1.35;text-align:left}
+.daily-entry{border-color:#cbd8f0;box-shadow:0 4px 16px #17336b12}
+</style>
+</head>
+<body><main>
+<header class="top">
+ <h1>연간 초과근무수당 관리</h1>
+ <div class="muted">매일 누적 근무시간을 입력하고, 월말에 실제 수당을 확정해 연간 관리합니다.</div>
+</header>
+
+<section class="card daily-entry">
+ <h2 id="calcTitle">이번 달 예상 수당</h2>
+ <div class="grid">
+  <div class="field"><label for="year">관리 연도</label><select id="year"></select></div>
+  <div class="field"><label for="monthSelect">선택 월</label><select id="monthSelect"></select></div>
+ </div>
+ <div class="grid" style="margin-top:10px">
+  <div class="field"><label for="currentH">현재 누적 근무시간</label><input id="currentH" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
+  <div class="field"><label for="currentM">현재 누적 근무분</label><input id="currentM" type="number" min="0" max="59" step="1" inputmode="numeric" value="0"></div>
+ </div>
+ <div class="grid" style="margin-top:10px">
+  <div class="field"><label for="remainingDaysInput">남은 근무일수</label><input id="remainingDaysInput" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
+  <div class="field"><label>남은 기간 가정</label><input value="하루 9시간 근무" disabled></div>
+ </div>
+ <div class="result" style="margin-top:13px">
+  <div class="cap">예상 초과근무수당</div><div class="big" id="estimatePreview">-</div>
+  <div class="kv"><span>적용 시급</span><strong id="hourly">-</strong></div>
+  <div class="kv"><span>남은 근무일수</span><strong id="remainingDays">-</strong></div>
+  <div class="kv"><span>예상 총 근무시간</span><strong id="projected">-</strong></div>
+  <div class="kv"><span>필수 근무시간 + 14시간</span><strong id="threshold">-</strong></div>
+  <div class="kv"><span>수당 지급 대상 시간</span><strong id="eligible">-</strong></div>
+ </div>
+ <div class="muted" style="margin-top:8px">누적 근무시간과 남은 근무일수를 입력하면 예상액이 자동으로 갱신됩니다. 예상액은 별도로 저장하지 않습니다.</div>
+ <div class="statgrid">
+  <div class="stat"><span>이번 달 필수 근무일</span><b id="netDaysTop">-</b></div>
+  <div class="stat"><span>이번 달 필수 근무시간</span><b id="requiredHoursTop">-</b></div>
+ </div>
+</section>
+
+<section class="card">
+ <h2 id="calendarTitle">휴일 및 근무일 입력</h2>
+ <div class="statgrid">
+  <div class="stat"><span>해당 월 평일 수(자동)</span><b id="weekdays">-</b></div>
+  <div class="stat"><span>계산된 필수 근무일</span><b id="netDays">-</b></div>
+  <div class="stat"><span>공휴일 수</span><b id="deductDays">-</b></div>
+  <div class="stat"><span>필수 근무시간</span><b id="requiredHours">-</b></div>
+ </div>
+ <div class="grid">
+  <div class="field"><label for="holidayCount">공휴일·임시공휴일 (일)</label><input id="holidayCount" type="number" min="0" step="1" inputmode="numeric"></div>
+  <div class="field"><label for="leaveCount">개인 휴가 (일)</label><input id="leaveCount" type="number" min="0" step="1" inputmode="numeric"></div>
+ </div>
+ <div class="muted" style="margin-top:8px">날짜를 하나씩 등록하지 않고 해당 월의 공휴일과 휴가 일수만 입력합니다. 평일 수에서 두 항목을 빼 필수 근무일과 필수 근무시간을 계산합니다. 남은 근무일수는 위 예상 수당 영역에서 직접 조정하세요.</div>
+</section>
+<details class="card settings">
+ <summary>월말 실제 수당 확정</summary>
+ <div style="margin-top:13px">
+ <div class="grid">
+  <div class="field"><label for="actualH">월말 실제 누적 근무시간</label><input id="actualH" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
+  <div class="field"><label for="actualM">월말 실제 누적 근무분</label><input id="actualM" type="number" min="0" max="59" step="1" inputmode="numeric" value="0"></div>
+ </div>
+ <div class="result" style="margin-top:12px">
+  <div class="cap">실제 초과근무수당 계산 결과</div><div class="big" id="actualPreview">-</div>
+  <div class="kv"><span>실제 총 근무시간</span><strong id="actualTotal">-</strong></div>
+  <div class="kv"><span>실제 지급 대상 시간</span><strong id="actualEligible">-</strong></div>
+ </div>
+ <button class="primary" id="saveActual" style="width:100%;margin-top:10px">실제 수당 확정 및 저장</button>
+ <div class="muted" id="actualSaved" style="margin-top:7px">저장된 실제 수당 없음</div>
+ </div>
+</details>
+
+<details class="card settings">
+ <summary>연간 급여 기준 <span class="pill">임금협상 타결 시 연 1회 수정</span></summary>
+ <div class="grid" style="margin-top:13px">
+  <div class="field"><label for="base">기준급 (원)</label><input id="base" type="number" min="0" step="1" inputmode="numeric"></div>
+  <div class="field"><label for="conversion">전환급 (원)</label><input id="conversion" type="number" min="0" step="1" inputmode="numeric"></div>
+ </div>
+ <div class="muted" style="margin-top:8px">급여 기준을 변경해도 이미 확정한 월별 실제 수당은 당시 기준으로 유지됩니다.</div>
+ <button class="soft small" id="saveSalary" style="margin-top:10px">현재 급여 기준 저장</button>
+</details>
+
+
+
+<section class="card">
+ <h2>12개월 수당 현황</h2>
+ <div class="statgrid"><div class="stat"><span>연간 실제 확정 수당 합계</span><b id="yearActual">-</b></div></div>
+ <div class="monthgrid" id="months"></div>
+</section>
+
+<div class="actions">
+ <button class="soft" id="export">연간 기록 백업(JSON)</button>
+ <button class="soft" id="importBtn">백업 불러오기</button>
+ <input id="importFile" type="file" accept="application/json" hidden>
+</div>
+<p class="notice">계산식: 시급=(기준급+전환급)÷30÷8. 지급 대상 시간은 max(0, 총 근무시간−필수 근무시간−14시간)이며, 수당은 지급 대상 시간×시급×1.5입니다. 데이터는 이 브라우저의 기기에 저장됩니다. 브라우저 데이터 삭제·기기 변경에 대비해 JSON 백업을 보관해 주세요. 공휴일·임시공휴일과 개인 휴가는 날짜가 아닌 일수로 입력합니다. 남은 근무일수도 직접 조정해 주세요.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const now=new Date(), currentYear=now.getFullYear(), currentMonth=now.getMonth()+1;
+const KEY="annualOvertimeManager.v2";
+let db={salary:{base:5415000,conversion:4544000},years:{}};
+let year=currentYear, month=currentMonth;
+function loadDB(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d&&d.years)db=d;}catch(e){}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert("저장 공간에 기록하지 못했습니다. JSON 백업을 먼저 해주세요.");}}
+function ymKey(y,m){return `${y}-${String(m).padStart(2,"0")}`;}
+function getYear(y){if(!db.years[y])db.years[y]={months:{}};return db.years[y];}
+function getMonth(y=year,m=month){
+ const yy=getYear(y);if(!yy.months[m])yy.months[m]={dates:[],inputs:{currentH:0,currentM:0,asOfDate:"",actualH:0,actualM:0},estimate:null,actual:null};
+ const r=yy.months[m];r.inputs=r.inputs||{};
+ if(r.inputs.holidayCount===undefined)r.inputs.holidayCount=(r.dates||[]).filter(x=>x.type==="holiday"&&isWeekday(x.date)).length;
+ if(r.inputs.leaveCount===undefined)r.inputs.leaveCount=(r.dates||[]).filter(x=>x.type==="leave"&&isWeekday(x.date)).length;
+ if(r.inputs.remainingDays===undefined){
+  const excluded=new Set((r.dates||[]).filter(x=>isWeekday(x.date)).map(x=>x.date));
+  let asOf=dateStr(y,m,0);
+  if(y===currentYear&&m===currentMonth){
+   const d=new Date(currentYear,currentMonth-1,now.getDate(),12);
+   for(let i=0;i<370;i++){d.setDate(d.getDate()-1);const ds=dateStr(d.getFullYear(),d.getMonth()+1,d.getDate());if(isWeekday(ds)&&!excluded.has(ds)){asOf=ds;break;}}
+  }
+  let n=0;for(let d=1;d<=daysIn(y,m);d++){const ds=dateStr(y,m,d);if(ds>asOf&&isWeekday(ds)&&!excluded.has(ds))n++;}
+  r.inputs.remainingDays=n;
+ }
+ return r;
+}
+function fmt(n){return Math.round(n||0).toLocaleString("ko-KR")+"원";}
+function mins(m){return `${Math.floor(m/60).toLocaleString("ko-KR")}시간 ${m%60}분`;}
+function val(id){return Math.max(0,Number($(id).value)||0);}
+function salary(){return {base:Math.max(0,Number($("base").value)||0),conversion:Math.max(0,Number($("conversion").value)||0)};}
+function snapshot(){const s=salary();return {...s,hourly:(s.base+s.conversion)/240};}
+function daysIn(y,m){return new Date(y,m,0).getDate();}
+function dateStr(y,m,d){return `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;}
+function isWeekday(ds){const d=new Date(ds+"T12:00:00").getDay();return d!==0&&d!==6;}
+function previousWorkingDay(y,m,beforeDate){
+ const rec=getMonth(y,m);
+ const excluded=new Set(rec.dates.filter(x=>isWeekday(x.date)).map(x=>x.date));
+ const d=new Date(beforeDate+"T12:00:00");
+ for(let i=0;i<370;i++){
+  d.setDate(d.getDate()-1);
+  const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  if(isWeekday(ds)&&!excluded.has(ds))return ds;
+ }
+ return beforeDate;
+}
+function defaultAsOfDate(y,m){
+ const today=dateStr(currentYear,currentMonth,now.getDate());
+ if(y===currentYear&&m===currentMonth)return previousWorkingDay(y,m,today);
+ return dateStr(y,m,0);
+}
+function calcCalendar(y=year,m=month){
+ let weekdays=0;for(let d=1;d<=daysIn(y,m);d++)if(isWeekday(dateStr(y,m,d)))weekdays++;
+ const r=getMonth(y,m),holiday=Math.max(0,Number(r.inputs.holidayCount)||0),leave=Math.max(0,Number(r.inputs.leaveCount)||0);
+ const deduct=holiday+leave,net=Math.max(0,weekdays-deduct);
+ const remaining=Math.min(net,Math.max(0,Math.floor(Number(r.inputs.remainingDays)||0)));
+ return {weekdays,deduct,net,required:net*8*60,remaining,holiday,leave};
+}
+function calcFor(totalMinutes,required,snap){
+ const eligible=Math.max(0,totalMinutes-required-14*60);
+ return {totalMinutes,required,eligible,pay:eligible/60*snap.hourly*1.5};
+}
+function updateInputsFromRecord(){
+ const r=getMonth();
+ const fields={currentH:"currentH",currentM:"currentM",actualH:"actualH",actualM:"actualM",holidayCount:"holidayCount",leaveCount:"leaveCount",remainingDays:"remainingDaysInput"};
+ Object.entries(fields).forEach(([key,id])=>{if($(id))$(id).value=r.inputs[key]??0;});
+}
+function saveInputs(){
+ const r=getMonth();["currentH","currentM","actualH","actualM"].forEach(k=>r.inputs[k]=val(k));
+ r.inputs.holidayCount=Math.floor(val("holidayCount"));r.inputs.leaveCount=Math.floor(val("leaveCount"));r.inputs.remainingDays=Math.floor(val("remainingDaysInput"));persist();
+}
+function renderMonths(){
+ const container=$("months");container.innerHTML="";
+ for(let m=1;m<=12;m++){
+  const r=getMonth(year,m),c=calcCalendar(year,m);
+  const b=document.createElement("button");b.className="month"+(m===month?" active":"");
+  const a=r.actual?fmt(r.actual.pay):"미확정";
+  b.innerHTML=`<b>${m}월</b><span>근무일 ${c.net}일</span><span>필수 ${c.net*8}시간</span><span>${a}</span>`;
+  b.addEventListener("click",()=>selectMonth(m));container.appendChild(b);
+ }
+ const yr=getYear(year);let ac=0;
+ Object.values(yr.months).forEach(r=>{if(r.actual)ac+=r.actual.pay;});
+ $("yearActual").textContent=fmt(ac);
+}
+function renderCalendar(){
+ const c=calcCalendar();$("calendarTitle").textContent=`${year}년 ${month}월 휴일 및 근무일 입력`;
+ $("weekdays").textContent=c.weekdays+"일";$("netDays").textContent=c.net+"일";$("deductDays").textContent=c.deduct+"일";$("requiredHours").textContent=mins(c.required);
+ $("netDaysTop").textContent=c.net+"일";$("requiredHoursTop").textContent=mins(c.required);
+ const remainInput=$("remainingDaysInput");remainInput.max=c.net;
+ if(Number(remainInput.value)>c.net){remainInput.value=c.net;getMonth().inputs.remainingDays=c.net;persist();}
+}
+function refreshPreview(){
+ const c=calcCalendar(),snap=snapshot();
+ const current=val("currentH")*60+val("currentM");
+ const projected=current+c.remaining*9*60,estimate=calcFor(projected,c.required,snap);
+ $("hourly").textContent=fmt(snap.hourly);$("remainingDays").textContent=c.remaining+"일";$("projected").textContent=mins(projected);
+ $("threshold").textContent=mins(c.required+14*60);$("eligible").textContent=mins(estimate.eligible);
+ $("estimatePreview").textContent=fmt(estimate.pay);
+ const actualTotal=val("actualH")*60+val("actualM"),actual=calcFor(actualTotal,c.required,snap);
+ $("actualPreview").textContent=fmt(actual.pay);$("actualTotal").textContent=mins(actualTotal);$("actualEligible").textContent=mins(actual.eligible);
+}
+function renderSaved(){
+ const r=getMonth();
+ $("actualSaved").textContent=r.actual?`${fmt(r.actual.pay)} · ${r.actual.savedAt}`:"아직 확정 저장하지 않았습니다.";
+ $("actualSaved").style.color=r.actual?"#14734b":"#64748b";
+}
+
+function renderAll(){
+ $("monthSelect").value=month;$("year").value=year;
+ $("calcTitle").textContent=`${year}년 ${month}월 예상 수당`;
+ $("base").value=db.salary.base;$("conversion").value=db.salary.conversion;
+ renderMonths();renderCalendar();refreshPreview();renderSaved();
+}
+function selectMonth(m){saveInputs();month=m;updateInputsFromRecord();renderAll();}
+function initYearSelect(){
+ const sel=$("year");for(let y=currentYear-2;y<=currentYear+2;y++){const o=document.createElement("option");o.value=y;o.textContent=y+"년";sel.appendChild(o);}
+ sel.value=year;sel.addEventListener("change",()=>{saveInputs();year=Number(sel.value);updateInputsFromRecord();renderAll();});
+ const ms=$("monthSelect");for(let m=1;m<=12;m++){const o=document.createElement("option");o.value=m;o.textContent=m+"월";ms.appendChild(o);}ms.value=month;
+ ms.addEventListener("change",()=>{saveInputs();month=Number(ms.value);updateInputsFromRecord();renderAll();});
+}
+loadDB();initYearSelect();
+if(!db.salary)db.salary={base:0,conversion:0};
+const initialRecord=getMonth();
+updateInputsFromRecord();renderAll();
+["currentH","currentM","actualH","actualM","holidayCount","leaveCount","remainingDaysInput"].forEach(id=>$(id).addEventListener("input",()=>{saveInputs();renderCalendar();renderMonths();refreshPreview();}));
+$("saveSalary").addEventListener("click",()=>{db.salary=salary();persist();refreshPreview();alert("현재 급여 기준을 저장했습니다. 이미 확정한 월별 실제 수당은 변경되지 않습니다.");});
+$("saveActual").addEventListener("click",()=>{
+ saveInputs();const c=calcCalendar(),snap=snapshot(),total=val("actualH")*60+val("actualM");
+ const out=calcFor(total,c.required,snap);
+ if(!confirm(`${year}년 ${month}월 실제 수당 ${fmt(out.pay)}을 확정 저장할까요?`))return;
+ getMonth().actual={...out,...snap,savedAt:new Date().toLocaleString("ko-KR")};persist();renderAll();
+});
+$("export").addEventListener("click",()=>{
+ saveInputs();const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`초과근무수당_${year}_백업.json`;a.click();URL.revokeObjectURL(a.href);
+});
+$("importBtn").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!d.years||!d.salary)throw Error();if(!confirm("현재 연간 기록을 백업 파일 내용으로 교체할까요?"))return;db=d;persist();updateInputsFromRecord();renderAll();alert("백업을 불러왔습니다.");}
+ catch(err){alert("올바른 백업 파일이 아닙니다.");}e.target.value="";
+});
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(err => console.warn("오프라인 기능 등록 실패:", err));
+  });
+}
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  const btn = document.getElementById("pwaInstallButton");
+  if (btn) btn.hidden = false;
+});
+window.addEventListener("appinstalled", () => {
+  const btn = document.getElementById("pwaInstallButton");
+  if (btn) { btn.hidden = true; btn.textContent = "설치 완료"; }
+});
+</script>
+<div style="max-width:650px;margin:18px auto 28px;text-align:center">
+  <button id="pwaInstallButton" class="primary" hidden style="width:100%">휴대폰에 앱 설치</button>
+  <div class="muted" style="margin-top:8px">홈 화면 설치: Chrome 메뉴(⋮) → 앱 설치 또는 홈 화면에 추가</div>
+</div>
+<script>
+document.getElementById("pwaInstallButton")?.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById("pwaInstallButton").hidden = true;
+});
+</script>
+</body></html>
