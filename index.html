@@ -144,7 +144,7 @@ details.settings[open]>summary:after{content:"－"}
 const $=id=>document.getElementById(id);
 const now=new Date(), currentYear=now.getFullYear(), currentMonth=now.getMonth()+1;
 const KEY="annualOvertimeManager.v2";
-let db={salary:{base:5415000,conversion:4544000},years:{}};
+let db={salary:{base:0,conversion:0},years:{}};
 let year=currentYear, month=currentMonth;
 function loadDB(){
  let raw=null;
