@@ -8,6 +8,9 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="초과근무수당">
 <title>연간 초과근무수당 관리</title>
 <style>
 :root{font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#172033;background:#f3f5fa}
@@ -48,7 +51,7 @@ details.settings[open]>summary:after{content:"－"}
 </head>
 <body><main>
 <header class="top">
- <h1>연간 초과근무수당 관리</h1>
+ <div class="line between"><h1>연간 초과근무수당 관리</h1><button type="button" class="soft small" id="fullscreenBtn" hidden title="주소창과 하단 바 숨기기">전체화면</button></div>
  <div class="muted">매일 누적 근무시간을 입력하고, 월말에 실제 수당을 확정해 연간 관리합니다.</div>
 </header>
 
@@ -143,7 +146,11 @@ const now=new Date(), currentYear=now.getFullYear(), currentMonth=now.getMonth()
 const KEY="annualOvertimeManager.v2";
 let db={salary:{base:5415000,conversion:4544000},years:{}};
 let year=currentYear, month=currentMonth;
-function loadDB(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d&&d.years)db=d;}catch(e){}}
+function loadDB(){
+ let raw=null;
+ try{raw=localStorage.getItem(KEY);const d=JSON.parse(raw||"null");if(d&&d.years)db=d;}
+ catch(e){try{if(raw)localStorage.setItem(KEY+".corrupt",raw);}catch(_){}} // 손상된 데이터는 덮어쓰기 전에 별도 보관
+}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert("저장 공간에 기록하지 못했습니다. JSON 백업을 먼저 해주세요.");}}
 function ymKey(y,m){return `${y}-${String(m).padStart(2,"0")}`;}
 function getYear(y){if(!db.years[y])db.years[y]={months:{}};return db.years[y];}
@@ -166,7 +173,7 @@ function getMonth(y=year,m=month){
 }
 function fmt(n){return Math.round(n||0).toLocaleString("ko-KR")+"원";}
 function mins(m){return `${Math.floor(m/60).toLocaleString("ko-KR")}시간 ${m%60}분`;}
-function val(id){return Math.max(0,Number($(id).value)||0);}
+function val(id){return Math.max(0,Math.floor(Number($(id).value)||0));}
 function salary(){return {base:Math.max(0,Number($("base").value)||0),conversion:Math.max(0,Number($("conversion").value)||0)};}
 function snapshot(){const s=salary();return {...s,hourly:(s.base+s.conversion)/240};}
 function daysIn(y,m){return new Date(y,m,0).getDate();}
@@ -273,6 +280,20 @@ $("export").addEventListener("click",()=>{
  saveInputs();const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`초과근무수당_${year}_백업.json`;a.click();URL.revokeObjectURL(a.href);
 });
+// 전체화면 버튼: 브라우저에서 열었을 때 주소창·하단 바를 숨김 (앱으로 설치된 상태나 미지원 브라우저에서는 숨김)
+(function(){
+ const btn=$("fullscreenBtn");if(!btn)return;
+ const el=document.documentElement;
+ const installed=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true;
+ if(el.requestFullscreen&&document.fullscreenEnabled!==false&&!installed)btn.hidden=false;
+ btn.addEventListener("click",()=>{
+  try{
+   if(document.fullscreenElement)document.exitFullscreen();
+   else{const p=el.requestFullscreen({navigationUI:"hide"});if(p&&p.catch)p.catch(()=>alert("이 브라우저에서는 전체화면을 사용할 수 없습니다."));}
+  }catch(e){alert("이 브라우저에서는 전체화면을 사용할 수 없습니다.");}
+ });
+ document.addEventListener("fullscreenchange",()=>{btn.textContent=document.fullscreenElement?"전체화면 해제":"전체화면";});
+})();
 $("importBtn").addEventListener("click",()=>$("importFile").click());
 $("importFile").addEventListener("change",async e=>{
  const f=e.target.files[0];if(!f)return;

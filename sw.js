@@ -1,4 +1,4 @@
-const CACHE_NAME = "overtime-manager-v1";
+const CACHE_NAME = "overtime-manager-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -19,6 +19,24 @@ self.addEventListener("activate", event => {
 });
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
+
+  // 페이지 이동 요청은 네트워크 우선: 새 버전을 올리면 바로 반영되고, 오프라인이면 캐시된 화면을 보여줌
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        }
+        return response;
+      }).catch(() =>
+        caches.match(event.request).then(cached => cached || caches.match("./index.html"))
+      )
+    );
+    return;
+  }
+
+  // 그 밖의 파일(아이콘 등)은 캐시 우선 + 백그라운드 갱신
   event.respondWith(
     caches.match(event.request).then(cached => {
       const network = fetch(event.request).then(response => {
@@ -27,7 +45,7 @@ self.addEventListener("fetch", event => {
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
         }
         return response;
-      }).catch(() => cached);
+      }).catch(() => cached || Response.error());
       return cached || network;
     })
   );
