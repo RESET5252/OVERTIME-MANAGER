@@ -1,4 +1,4 @@
-const CACHE_NAME = "overtime-manager-v2";
+const CACHE_NAME = "overtime-manager-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -23,7 +23,7 @@ self.addEventListener("fetch", event => {
   // 페이지 이동 요청은 네트워크 우선: 새 버전을 올리면 바로 반영되고, 오프라인이면 캐시된 화면을 보여줌
   if (event.request.mode === "navigate") {
     event.respondWith(
-      fetch(event.request).then(response => {
+      fetch(event.request, { cache: "no-cache" }).then(response => {
         if (response && response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
