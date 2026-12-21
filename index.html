@@ -104,9 +104,12 @@ details.settings[open]>summary:after{content:"－"}
   <div class="field"><label for="holidayCount">공휴일·임시공휴일 (일)</label><input id="holidayCount" type="number" min="0" step="1" inputmode="numeric"></div>
   <div class="field"><label for="leaveCount">개인 휴가 (일)</label><input id="leaveCount" type="number" min="0" step="0.5" inputmode="decimal"></div>
  </div>
- <div class="line" id="leaveSyncRow" style="margin-top:8px" hidden>
-  <div class="muted" id="leaveStatus" style="flex:1;word-break:keep-all"></div>
-  <button type="button" class="soft small" id="leaveSyncBtn">다시 불러오기</button>
+ <div class="line" id="leaveSyncRow" style="margin-top:8px;align-items:flex-start" hidden>
+  <div style="flex:1;min-width:0;word-break:keep-all">
+   <div class="muted" id="leaveStatus"></div>
+   <div class="muted" id="holidayDetail" style="margin-top:3px"></div>
+  </div>
+  <button type="button" class="soft small" id="leaveSyncBtn" style="flex-shrink:0;word-break:keep-all">다시 불러오기</button>
  </div>
  <div class="muted" style="margin-top:8px">날짜를 하나씩 등록하지 않고 해당 월의 공휴일과 휴가 일수만 입력합니다. 평일 수에서 두 항목을 빼 필수 근무일과 필수 근무시간을 계산합니다. 남은 근무일수는 위 예상 수당 영역에서 직접 조정하세요.</div>
 </section>
@@ -138,7 +141,7 @@ details.settings[open]>summary:after{content:"－"}
 </details>
 
 <details class="card settings" id="calSettings">
- <summary>구글 캘린더 연차 연동 <span class="pill" id="calPill">미설정</span></summary>
+ <summary>구글 캘린더 연동 <span class="pill" id="calPill">미설정</span></summary>
  <div style="margin-top:13px">
   <div class="field"><label for="calUrl">Apps Script 웹 앱 URL</label><input id="calUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></div>
   <div class="grid" style="margin-top:10px">
@@ -146,6 +149,9 @@ details.settings[open]>summary:after{content:"－"}
    <div class="field"><label for="calName">캘린더 이름 (선택)</label><input id="calName" autocomplete="off" placeholder="비우면 기본 캘린더"></div>
   </div>
   <div class="muted" style="margin-top:8px">제목에 위 단어가 들어간 평일 일정의 일수를 세어 선택한 달의 개인 휴가에 자동으로 넣습니다. 단어는 쉼표로 구분하고, 제목에 "반차"가 있으면 0.5일로 계산합니다. 주말은 제외합니다. 앱을 열 때와 월을 바꿀 때 자동으로 불러옵니다.</div>
+  <label class="line" style="margin-top:12px;color:var(--text);font-size:13px"><input type="checkbox" id="calHoliday" checked style="width:18px;height:18px;padding:0;flex-shrink:0"> 공휴일도 "대한민국의 휴일" 캘린더에서 자동 반영 (대체공휴일 포함)</label>
+  <div class="field" style="margin-top:8px"><label for="calHolidayExclude">공휴일 제외 단어 (선택)</label><input id="calHolidayExclude" autocomplete="off" placeholder="공휴일이 아닌 날이 섞이면 제목 단어를 입력"></div>
+  <div class="muted" style="margin-top:8px">공휴일과 개인 휴가 칸은 직접 고칠 수 있습니다. 직접 고친 칸은 그 달에 한해 자동 반영이 덮어쓰지 않으며, "다시 불러오기"를 누르면 캘린더 값으로 되돌아갑니다.</div>
   <div class="actions"><button type="button" class="primary" id="calSave" style="word-break:keep-all">저장하고 불러오기</button><button type="button" class="danger" id="calClear" style="word-break:keep-all">연동 해제</button></div>
   <details style="margin-top:12px">
    <summary class="muted" style="cursor:pointer">처음 한 번 설정하는 방법 (PC에서 진행)</summary>
@@ -156,48 +162,97 @@ details.settings[open]>summary:after{content:"－"}
     <li>실행 사용자는 <b>나</b>, 액세스 권한은 <b>모든 사용자</b>로 두고 배포합니다. 캘린더 접근 권한 요청이 뜨면 승인합니다.</li>
     <li>나오는 <b>웹 앱 URL</b>을 복사해 위 칸에 붙여넣고 <b>저장하고 불러오기</b>를 누릅니다.</li>
    </ol>
-   <div class="muted">URL을 아는 사람은 월별 연차 일수를 볼 수 있으니 다른 사람에게 공유하지 마세요. 코드를 고친 뒤에는 <b>배포 관리 → 새 버전</b>으로 다시 배포해야 반영됩니다.</div>
+   <div class="muted">URL을 아는 사람은 월별 연차·공휴일 일수를 볼 수 있으니 다른 사람에게 공유하지 마세요. 이미 설정해 둔 상태에서 코드를 새로 복사해 교체했다면 <b>배포 → 배포 관리 → 연필(편집) → 버전: 새 버전 → 배포</b>를 해야 반영됩니다. 이때 URL은 그대로입니다.</div>
    <button type="button" class="soft small" id="calCopy" style="margin-top:8px">스크립트 복사</button>
    <pre id="gsView" class="muted" style="white-space:pre-wrap;word-break:break-all;background:var(--stat-bg);border-radius:10px;padding:10px;margin:8px 0 0;max-height:240px;overflow:auto;font-size:11px"></pre>
   </details>
  </div>
 </details>
-<script type="text/plain" id="gsCode">// 구글 캘린더에서 연차(반차) 일정의 일수를 세어 돌려주는 웹 앱
+<script type="text/plain" id="gsCode">// 구글 캘린더에서 연차(반차) 일수와 공휴일 일수를 세어 돌려주는 웹 앱
 function doGet(e) {
   var p = e.parameter || {};
   var out;
   try {
     var year = Number(p.year), month = Number(p.month);
     if (!year || !(month >= 1 && month <= 12)) throw new Error('year, month가 필요합니다');
-    var keywords = String(p.keywords || '연차,반차').split(',')
-      .map(function (s) { return s.trim(); }).filter(String);
+    var tz = Session.getScriptTimeZone();
+    var start = new Date(year, month - 1, 1), end = new Date(year, month, 1);
+
+    // 1) 연차: 제목에 키워드가 들어간 평일 일정 (제목에 '반차'가 있으면 0.5일)
+    var keywords = split_(p.keywords || '연차,반차');
     var cal = p.calendar ? CalendarApp.getCalendarsByName(p.calendar)[0] : CalendarApp.getDefaultCalendar();
     if (!cal) throw new Error('캘린더를 찾을 수 없습니다');
-    var tz = Session.getScriptTimeZone();
-    var days = {};
-    cal.getEvents(new Date(year, month - 1, 1), new Date(year, month, 1)).forEach(function (ev) {
+    var leave = {};
+    cal.getEvents(start, end).forEach(function (ev) {
       var title = ev.getTitle();
-      var hit = keywords.some(function (k) { return title.indexOf(k) >= 0; });
-      if (!hit) return;
+      if (!hasAny_(title, keywords)) return;
       var weight = title.indexOf('반차') >= 0 ? 0.5 : 1;
-      var s = ev.getStartTime();
-      var d = new Date(s.getFullYear(), s.getMonth(), s.getDate());
-      var last = new Date(ev.getEndTime().getTime() - 1);
-      for (; d <= last; d.setDate(d.getDate() + 1)) {
-        var dow = d.getDay();
-        if (d.getFullYear() === year && d.getMonth() === month - 1 && dow !== 0 && dow !== 6) {
-          var key = Utilities.formatDate(d, tz, 'yyyy-MM-dd');
-          days[key] = Math.max(days[key] || 0, weight);
-        }
-      }
+      eachWeekday_(ev, year, month, tz, function (key) { leave[key] = Math.max(leave[key] || 0, weight); });
     });
-    var dates = Object.keys(days).sort();
-    var total = dates.reduce(function (sum, k) { return sum + days[k]; }, 0);
-    out = { ok: true, year: year, month: month, days: total, dates: dates };
+    var leaveDates = Object.keys(leave).sort();
+    var leaveDays = leaveDates.reduce(function (sum, k) { return sum + leave[k]; }, 0);
+    out = { ok: true, year: year, month: month, days: leaveDays, dates: leaveDates };
+
+    // 2) 공휴일: '대한민국의 휴일' 캘린더의 평일 일정 (대체공휴일 포함)
+    if (String(p.holiday) === '1') {
+      var hcal = findHolidayCalendar_();
+      if (!hcal) {
+        out.holiday = null;
+        out.holidayError = '대한민국의 휴일 캘린더를 찾을 수 없습니다. 구글 캘린더에서 구독해 주세요.';
+      } else {
+        var exclude = split_(p.holidayExclude || '');
+        var items = {};
+        hcal.getEvents(start, end).forEach(function (ev) {
+          var title = ev.getTitle();
+          if (hasAny_(title, exclude)) return;
+          eachWeekday_(ev, year, month, tz, function (key) { if (!items[key]) items[key] = title; });
+        });
+        var keys = Object.keys(items).sort();
+        out.holiday = {
+          days: keys.length,
+          items: keys.map(function (k) { return { date: k, title: items[k] }; })
+        };
+      }
+    }
   } catch (err) {
     out = { ok: false, error: String(err) };
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function split_(s) {
+  return String(s).split(',').map(function (x) { return x.trim(); }).filter(String);
+}
+
+function hasAny_(title, words) {
+  return words.some(function (w) { return title.indexOf(w) >= 0; });
+}
+
+// 일정이 걸쳐 있는 날 중 해당 연·월의 평일(월~금)마다 fn('yyyy-MM-dd')을 호출
+function eachWeekday_(ev, year, month, tz, fn) {
+  var s = ev.getStartTime();
+  var d = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+  var last = new Date(ev.getEndTime().getTime() - 1);
+  for (; d <= last; d.setDate(d.getDate() + 1)) {
+    var dow = d.getDay();
+    if (d.getFullYear() === year && d.getMonth() === month - 1 && dow !== 0 && dow !== 6) {
+      fn(Utilities.formatDate(d, tz, 'yyyy-MM-dd'));
+    }
+  }
+}
+
+function findHolidayCalendar_() {
+  var ids = ['ko.south_korea#holiday@group.v.calendar.google.com', 'en.south_korea#holiday@group.v.calendar.google.com'];
+  for (var i = 0; i < ids.length; i++) {
+    var c = CalendarApp.getCalendarById(ids[i]);
+    if (c) return c;
+  }
+  var names = ['대한민국의 휴일', 'Holidays in South Korea'];
+  for (var j = 0; j < names.length; j++) {
+    var list = CalendarApp.getCalendarsByName(names[j]);
+    if (list.length) return list[0];
+  }
+  return null;
 }
 </script>
 
@@ -335,37 +390,52 @@ function renderAll(){
 }
 function selectMonth(m){saveInputs();month=m;updateInputsFromRecord();renderAll();syncLeave();}
 
-// ---- 구글 캘린더 연차 연동 (Apps Script 웹 앱에서 해당 월의 연차 일수를 받아 개인 휴가에 반영) ----
+// ---- 구글 캘린더 연동 (Apps Script 웹 앱에서 해당 월의 연차·공휴일 일수를 받아 입력칸에 반영) ----
 const CAL_KEY="overtimeManager.calendar";
-let cal={url:"",keywords:"연차,반차",name:""};
+let cal={url:"",keywords:"연차,반차",name:"",holiday:true,holidayExclude:""};
 try{Object.assign(cal,JSON.parse(localStorage.getItem(CAL_KEY)||"{}"));}catch(e){}
 function storeCal(){try{localStorage.setItem(CAL_KEY,JSON.stringify(cal));}catch(e){}}
 let calSeq=0,lastSyncAt=0;
-function setLeaveStatus(t){$("leaveStatus").textContent=t;}
+function setLeaveStatus(t,detail){$("leaveStatus").textContent=t;$("holidayDetail").textContent=detail||"";}
 function renderCalUi(){
  const on=!!cal.url;
  $("calUrl").value=cal.url;$("calKeywords").value=cal.keywords;$("calName").value=cal.name;
+ $("calHoliday").checked=cal.holiday!==false;$("calHolidayExclude").value=cal.holidayExclude||"";
  $("calPill").textContent=on?"연동 중":"미설정";
  $("leaveSyncRow").hidden=!on;
  if(!on)setLeaveStatus("");
 }
+function mdLabel(ds){return `${Number(ds.slice(5,7))}/${Number(ds.slice(8,10))}`;}
 async function syncLeave(manual){
  if(!cal.url)return;
  const y=year,m=month,r=getMonth(y,m);
  if(r.actual&&!manual){setLeaveStatus("실제 수당을 확정한 달이라 자동으로 바꾸지 않았습니다.");return;}
  const seq=++calSeq;setLeaveStatus("캘린더에서 불러오는 중...");
  try{
-  const q=new URLSearchParams({year:y,month:m,keywords:cal.keywords});if(cal.name)q.set("calendar",cal.name);
+  const q=new URLSearchParams({year:y,month:m,keywords:cal.keywords});
+  if(cal.name)q.set("calendar",cal.name);
+  if(cal.holiday!==false){q.set("holiday","1");if(cal.holidayExclude)q.set("holidayExclude",cal.holidayExclude);}
   const res=await fetch(cal.url+(cal.url.includes("?")?"&":"?")+q.toString(),{cache:"no-store"});
   const data=await res.json();
   if(!data.ok)throw new Error(data.error||"응답 오류");
   if(seq!==calSeq||y!==year||m!==month)return; // 불러오는 사이 다른 달로 옮겼으면 무시
+  if(manual){r.inputs.leaveManual=false;r.inputs.holidayManual=false;} // '다시 불러오기'는 직접 고친 값도 캘린더 값으로 되돌림
+  const parts=[];let detail="";
+  if(cal.holiday!==false){
+   const h=data.holiday;
+   if(h&&typeof h.days==="number"){
+    if(r.inputs.holidayManual)parts.push("공휴일은 직접 입력한 값 유지");
+    else{r.inputs.holidayCount=Math.max(0,Math.floor(h.days));$("holidayCount").value=r.inputs.holidayCount;parts.push(`공휴일 ${r.inputs.holidayCount}일`);}
+    detail=(h.items&&h.items.length)?"캘린더의 평일 공휴일: "+h.items.map(i=>`${mdLabel(i.date)} ${i.title}`).join(", "):"캘린더에 이 달 평일 공휴일이 없습니다.";
+   }else parts.push(data.holidayError?"공휴일: 캘린더를 찾지 못함":"공휴일: 스크립트를 새 버전으로 교체·배포해야 반영됩니다");
+  }
   const days=Math.max(0,Math.round(Number(data.days)*2)/2);
-  r.inputs.leaveCount=days;persist();$("leaveCount").value=days;
-  renderCalendar();renderMonths();refreshPreview();
+  if(r.inputs.leaveManual)parts.push("연차는 직접 입력한 값 유지");
+  else{r.inputs.leaveCount=days;$("leaveCount").value=days;parts.push(`연차 ${days}일`);}
+  persist();renderCalendar();renderMonths();refreshPreview();
   lastSyncAt=Date.now();
   const t=new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
-  setLeaveStatus(`캘린더에서 ${days}일을 반영했습니다 (${t})`);
+  setLeaveStatus(`캘린더 반영: ${parts.join(" · ")} (${t})`,detail);
  }catch(e){
   if(seq===calSeq)setLeaveStatus("캘린더를 불러오지 못해 기존 값을 유지했습니다.");
  }
@@ -386,12 +456,12 @@ $("leaveSyncBtn").addEventListener("click",()=>syncLeave(true));
 $("calSave").addEventListener("click",()=>{
  const url=$("calUrl").value.trim();
  if(!/^https:\/\/script\.google\.com\/.+/.test(url)){alert("Apps Script 웹 앱 URL(https://script.google.com/...)을 입력해 주세요.");return;}
- cal={url,keywords:$("calKeywords").value.trim()||"연차,반차",name:$("calName").value.trim()};
+ cal={url,keywords:$("calKeywords").value.trim()||"연차,반차",name:$("calName").value.trim(),holiday:$("calHoliday").checked,holidayExclude:$("calHolidayExclude").value.trim()};
  storeCal();renderCalUi();syncLeave(true);
 });
 $("calClear").addEventListener("click",()=>{
  if(!confirm("캘린더 연동을 해제할까요? 이미 반영된 개인 휴가 값은 그대로 남습니다."))return;
- cal={url:"",keywords:"연차,반차",name:""};storeCal();calSeq++;renderCalUi();
+ cal={url:"",keywords:"연차,반차",name:"",holiday:true,holidayExclude:""};storeCal();calSeq++;renderCalUi();
 });
 $("calCopy").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText($("gsCode").textContent.trim());alert("스크립트를 복사했습니다.");}
@@ -399,6 +469,9 @@ $("calCopy").addEventListener("click",async()=>{
 });
 // 앱으로 다시 돌아왔을 때(연차를 캘린더에 방금 추가한 경우 등) 30초 이상 지났으면 다시 불러옴
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastSyncAt>30000)syncLeave();});
+// 사용자가 직접 고친 공휴일·개인 휴가 칸은 그 달에 한해 자동 반영이 덮어쓰지 않도록 표시(프로그램이 넣은 값은 input 이벤트가 없어 표시되지 않음)
+$("holidayCount").addEventListener("input",()=>{getMonth().inputs.holidayManual=true;});
+$("leaveCount").addEventListener("input",()=>{getMonth().inputs.leaveManual=true;});
 ["currentH","currentM","actualH","actualM","holidayCount","leaveCount","remainingDaysInput"].forEach(id=>$(id).addEventListener("input",()=>{saveInputs();renderCalendar();renderMonths();refreshPreview();}));
 $("saveSalary").addEventListener("click",()=>{db.salary=salary();persist();refreshPreview();alert("현재 급여 기준을 저장했습니다. 이미 확정한 월별 실제 수당은 변경되지 않습니다.");});
 $("saveActual").addEventListener("click",()=>{
