@@ -53,6 +53,10 @@ button{border:0;border-radius:10px;padding:11px 13px;font:inherit;font-weight:65
 .stat{background:var(--stat-bg);border-radius:11px;padding:10px}.stat span{display:block;color:var(--muted);font-size:11px}.stat b{display:block;margin-top:3px;font-size:16px}
 .notice{font-size:11px;color:var(--muted);line-height:1.55;margin:10px 2px}
 .empty{padding:10px 0;color:var(--empty);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--month-border);background:var(--month-bg);color:var(--month-text);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:650;word-break:keep-all}
+.chip.on{background:var(--month-active-bg);border-color:var(--month-active-border)}
+.chip.off{color:var(--muted);text-decoration:line-through;font-weight:500}
 @media(max-width:370px){.monthgrid{gap:5px}.month{padding:9px 5px}.big{font-size:24px}}
 
 details.settings>summary{font-weight:700;cursor:pointer;list-style:none}
@@ -150,8 +154,7 @@ details.settings[open]>summary:after{content:"－"}
   </div>
   <div class="muted" style="margin-top:8px">제목에 위 단어가 들어간 평일 일정의 일수를 세어 선택한 달의 개인 휴가에 자동으로 넣습니다. 단어는 쉼표로 구분하고, 제목에 "반차"가 있으면 0.5일로 계산합니다. 주말은 제외합니다. 앱을 열 때와 월을 바꿀 때 자동으로 불러옵니다.</div>
   <label class="line" style="margin-top:12px;color:var(--text);font-size:13px"><input type="checkbox" id="calHoliday" checked style="width:18px;height:18px;padding:0;flex-shrink:0"> 공휴일도 "대한민국의 휴일" 캘린더에서 자동 반영 (대체공휴일 포함)</label>
-  <div class="field" style="margin-top:8px"><label for="calHolidayExclude">공휴일 제외 단어 (선택)</label><input id="calHolidayExclude" autocomplete="off" placeholder="공휴일이 아닌 날이 섞이면 제목 단어를 입력"></div>
-  <div class="muted" style="margin-top:8px">공휴일과 개인 휴가 칸은 직접 고칠 수 있습니다. 직접 고친 칸은 그 달에 한해 자동 반영이 덮어쓰지 않으며, "다시 불러오기"를 누르면 캘린더 값으로 되돌아갑니다.</div>
+  <div class="muted" style="margin-top:8px">구글 캘린더에는 크리스마스 이브 같은 기념일도 함께 들어 있어서, 구글이 "공휴일"로 표시한 날만 기본으로 세고 나머지는 제외합니다. 개인 휴가 칸 아래 날짜 버튼을 눌러 포함/제외를 바꿀 수 있고, 한 번 정한 이름은 다음 달·내년에도 기억합니다. 공휴일과 개인 휴가 칸은 직접 고칠 수도 있으며, 직접 고친 칸은 그 달에 한해 자동 반영이 덮어쓰지 않습니다. "다시 불러오기"를 누르면 캘린더 값으로 되돌아갑니다.</div>
   <div class="actions"><button type="button" class="primary" id="calSave" style="word-break:keep-all">저장하고 불러오기</button><button type="button" class="danger" id="calClear" style="word-break:keep-all">연동 해제</button></div>
   <details style="margin-top:12px">
    <summary class="muted" style="cursor:pointer">처음 한 번 설정하는 방법 (PC에서 진행)</summary>
@@ -193,24 +196,28 @@ function doGet(e) {
     var leaveDays = leaveDates.reduce(function (sum, k) { return sum + leave[k]; }, 0);
     out = { ok: true, year: year, month: month, days: leaveDays, dates: leaveDates };
 
-    // 2) 공휴일: '대한민국의 휴일' 캘린더의 평일 일정 (대체공휴일 포함)
+    // 2) 공휴일: '대한민국의 휴일' 캘린더의 평일 일정. 구글이 '공휴일'로 표시한 것과 기념일(크리스마스 이브 등)을 구분해 알려줌
     if (String(p.holiday) === '1') {
       var hcal = findHolidayCalendar_();
       if (!hcal) {
         out.holiday = null;
         out.holidayError = '대한민국의 휴일 캘린더를 찾을 수 없습니다. 구글 캘린더에서 구독해 주세요.';
       } else {
-        var exclude = split_(p.holidayExclude || '');
+        // 그 해 일정 중 '공휴일' 표시가 하나라도 있으면 구분 정보가 있는 캘린더로 보고, 없으면 구분하지 않음(pub: null)
+        var hasKinds = hcal.getEvents(new Date(year, 0, 1), new Date(year + 1, 0, 1)).some(isPublic_);
         var items = {};
         hcal.getEvents(start, end).forEach(function (ev) {
+          var pub = hasKinds ? isPublic_(ev) : null;
           var title = ev.getTitle();
-          if (hasAny_(title, exclude)) return;
-          eachWeekday_(ev, year, month, tz, function (key) { if (!items[key]) items[key] = title; });
+          eachWeekday_(ev, year, month, tz, function (key) {
+            var cur = items[key];
+            if (!cur || (cur.pub !== true && pub === true)) items[key] = { title: title, pub: pub };
+          });
         });
         var keys = Object.keys(items).sort();
         out.holiday = {
-          days: keys.length,
-          items: keys.map(function (k) { return { date: k, title: items[k] }; })
+          days: keys.filter(function (k) { return items[k].pub !== false; }).length,
+          items: keys.map(function (k) { return { date: k, title: items[k].title, pub: items[k].pub }; })
         };
       }
     }
@@ -222,6 +229,10 @@ function doGet(e) {
 
 function split_(s) {
   return String(s).split(',').map(function (x) { return x.trim(); }).filter(String);
+}
+
+function isPublic_(ev) {
+  return /공휴일|public holiday/i.test(ev.getDescription() || '');
 }
 
 function hasAny_(title, words) {
@@ -392,50 +403,85 @@ function selectMonth(m){saveInputs();month=m;updateInputsFromRecord();renderAll(
 
 // ---- 구글 캘린더 연동 (Apps Script 웹 앱에서 해당 월의 연차·공휴일 일수를 받아 입력칸에 반영) ----
 const CAL_KEY="overtimeManager.calendar";
-let cal={url:"",keywords:"연차,반차",name:"",holiday:true,holidayExclude:""};
+let cal={url:"",keywords:"연차,반차",name:"",holiday:true,holidayOverrides:{}};
 try{Object.assign(cal,JSON.parse(localStorage.getItem(CAL_KEY)||"{}"));}catch(e){}
+if(!cal.holidayOverrides||typeof cal.holidayOverrides!=="object")cal.holidayOverrides={};
 function storeCal(){try{localStorage.setItem(CAL_KEY,JSON.stringify(cal));}catch(e){}}
-let calSeq=0,lastSyncAt=0;
-function setLeaveStatus(t,detail){$("leaveStatus").textContent=t;$("holidayDetail").textContent=detail||"";}
+let calSeq=0,lastSyncAt=0,holItems=null,holMsg="",syncTime="";
+function mdLabel(ds){return `${Number(ds.slice(5,7))}/${Number(ds.slice(8,10))}`;}
+// 공휴일 후보를 셀지 여부: 사용자가 정한 이름별 선택이 우선, 없으면 구글이 '공휴일'로 표시한 것만(구분 정보가 없으면 전부)
+function holidayPicked(it){const o=cal.holidayOverrides[it.title];return typeof o==="boolean"?o:it.pub!==false;}
+function setLeaveStatus(t){$("leaveStatus").textContent=t;$("holidayDetail").textContent="";}
 function renderCalUi(){
  const on=!!cal.url;
  $("calUrl").value=cal.url;$("calKeywords").value=cal.keywords;$("calName").value=cal.name;
- $("calHoliday").checked=cal.holiday!==false;$("calHolidayExclude").value=cal.holidayExclude||"";
+ $("calHoliday").checked=cal.holiday!==false;
  $("calPill").textContent=on?"연동 중":"미설정";
  $("leaveSyncRow").hidden=!on;
  if(!on)setLeaveStatus("");
 }
-function mdLabel(ds){return `${Number(ds.slice(5,7))}/${Number(ds.slice(8,10))}`;}
+function renderSyncStatus(r){
+ const parts=[];
+ if(cal.holiday!==false){
+  if(holMsg)parts.push(holMsg);
+  else if(r.inputs.holidayManual)parts.push("공휴일은 직접 입력한 값 유지");
+  else parts.push(`공휴일 ${r.inputs.holidayCount}일`);
+ }
+ parts.push(r.inputs.leaveManual?"연차는 직접 입력한 값 유지":`연차 ${r.inputs.leaveCount}일`);
+ $("leaveStatus").textContent=`캘린더 반영: ${parts.join(" · ")} (${syncTime})`;
+}
+function renderHolidayChips(){
+ const box=$("holidayDetail");box.textContent="";
+ if(!holItems)return;
+ if(!holItems.length){box.textContent="캘린더에 이 달 평일 공휴일 후보가 없습니다.";return;}
+ const tip=document.createElement("div");
+ tip.textContent="캘린더의 평일 공휴일 후보입니다. 눌러서 포함/제외를 바꿀 수 있습니다.";
+ box.appendChild(tip);
+ const wrap=document.createElement("div");wrap.className="chips";
+ holItems.forEach(it=>{
+  const on=holidayPicked(it),b=document.createElement("button");
+  b.type="button";b.className="chip "+(on?"on":"off");
+  b.textContent=`${on?"✓ ":""}${mdLabel(it.date)} ${it.title}`; // 캘린더 제목이므로 textContent로만 넣음
+  b.addEventListener("click",()=>toggleHoliday(it));
+  wrap.appendChild(b);
+ });
+ box.appendChild(wrap);
+}
+function toggleHoliday(it){
+ cal.holidayOverrides[it.title]=!holidayPicked(it);storeCal();
+ const r=getMonth();r.inputs.holidayManual=false; // 날짜를 직접 고른 것이므로 이 달 공휴일 칸을 다시 자동 계산
+ const n=holItems.filter(holidayPicked).length;
+ r.inputs.holidayCount=n;$("holidayCount").value=n;
+ persist();renderCalendar();renderMonths();refreshPreview();
+ renderSyncStatus(r);renderHolidayChips();
+}
 async function syncLeave(manual){
  if(!cal.url)return;
  const y=year,m=month,r=getMonth(y,m);
+ holItems=null;holMsg="";
  if(r.actual&&!manual){setLeaveStatus("실제 수당을 확정한 달이라 자동으로 바꾸지 않았습니다.");return;}
  const seq=++calSeq;setLeaveStatus("캘린더에서 불러오는 중...");
  try{
   const q=new URLSearchParams({year:y,month:m,keywords:cal.keywords});
   if(cal.name)q.set("calendar",cal.name);
-  if(cal.holiday!==false){q.set("holiday","1");if(cal.holidayExclude)q.set("holidayExclude",cal.holidayExclude);}
+  if(cal.holiday!==false)q.set("holiday","1");
   const res=await fetch(cal.url+(cal.url.includes("?")?"&":"?")+q.toString(),{cache:"no-store"});
   const data=await res.json();
   if(!data.ok)throw new Error(data.error||"응답 오류");
   if(seq!==calSeq||y!==year||m!==month)return; // 불러오는 사이 다른 달로 옮겼으면 무시
   if(manual){r.inputs.leaveManual=false;r.inputs.holidayManual=false;} // '다시 불러오기'는 직접 고친 값도 캘린더 값으로 되돌림
-  const parts=[];let detail="";
   if(cal.holiday!==false){
    const h=data.holiday;
-   if(h&&typeof h.days==="number"){
-    if(r.inputs.holidayManual)parts.push("공휴일은 직접 입력한 값 유지");
-    else{r.inputs.holidayCount=Math.max(0,Math.floor(h.days));$("holidayCount").value=r.inputs.holidayCount;parts.push(`공휴일 ${r.inputs.holidayCount}일`);}
-    detail=(h.items&&h.items.length)?"캘린더의 평일 공휴일: "+h.items.map(i=>`${mdLabel(i.date)} ${i.title}`).join(", "):"캘린더에 이 달 평일 공휴일이 없습니다.";
-   }else parts.push(data.holidayError?"공휴일: 캘린더를 찾지 못함":"공휴일: 스크립트를 새 버전으로 교체·배포해야 반영됩니다");
+   if(h&&Array.isArray(h.items)){
+    holItems=h.items;
+    if(!r.inputs.holidayManual){const n=holItems.filter(holidayPicked).length;r.inputs.holidayCount=n;$("holidayCount").value=n;}
+   }else holMsg=data.holidayError?"공휴일: 캘린더를 찾지 못함":"공휴일: 스크립트를 새 버전으로 교체·배포해야 반영됩니다";
   }
-  const days=Math.max(0,Math.round(Number(data.days)*2)/2);
-  if(r.inputs.leaveManual)parts.push("연차는 직접 입력한 값 유지");
-  else{r.inputs.leaveCount=days;$("leaveCount").value=days;parts.push(`연차 ${days}일`);}
+  if(!r.inputs.leaveManual){const days=Math.max(0,Math.round(Number(data.days)*2)/2);r.inputs.leaveCount=days;$("leaveCount").value=days;}
   persist();renderCalendar();renderMonths();refreshPreview();
   lastSyncAt=Date.now();
-  const t=new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
-  setLeaveStatus(`캘린더 반영: ${parts.join(" · ")} (${t})`,detail);
+  syncTime=new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
+  renderSyncStatus(r);renderHolidayChips();
  }catch(e){
   if(seq===calSeq)setLeaveStatus("캘린더를 불러오지 못해 기존 값을 유지했습니다.");
  }
@@ -456,12 +502,12 @@ $("leaveSyncBtn").addEventListener("click",()=>syncLeave(true));
 $("calSave").addEventListener("click",()=>{
  const url=$("calUrl").value.trim();
  if(!/^https:\/\/script\.google\.com\/.+/.test(url)){alert("Apps Script 웹 앱 URL(https://script.google.com/...)을 입력해 주세요.");return;}
- cal={url,keywords:$("calKeywords").value.trim()||"연차,반차",name:$("calName").value.trim(),holiday:$("calHoliday").checked,holidayExclude:$("calHolidayExclude").value.trim()};
+ cal={url,keywords:$("calKeywords").value.trim()||"연차,반차",name:$("calName").value.trim(),holiday:$("calHoliday").checked,holidayOverrides:cal.holidayOverrides||{}};
  storeCal();renderCalUi();syncLeave(true);
 });
 $("calClear").addEventListener("click",()=>{
  if(!confirm("캘린더 연동을 해제할까요? 이미 반영된 개인 휴가 값은 그대로 남습니다."))return;
- cal={url:"",keywords:"연차,반차",name:"",holiday:true,holidayExclude:""};storeCal();calSeq++;renderCalUi();
+ cal={url:"",keywords:"연차,반차",name:"",holiday:true,holidayOverrides:{}};holItems=null;holMsg="";storeCal();calSeq++;renderCalUi();
 });
 $("calCopy").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText($("gsCode").textContent.trim());alert("스크립트를 복사했습니다.");}
