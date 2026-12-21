@@ -1,4 +1,4 @@
-const CACHE_NAME = "overtime-manager-v3";
+const CACHE_NAME = "overtime-manager-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -19,6 +19,10 @@ self.addEventListener("activate", event => {
 });
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
+
+  // 구글 캘린더 연동(Apps Script) 요청은 캐시하지 않고 항상 네트워크로 보냄
+  const host = new URL(event.request.url).hostname;
+  if (host === "script.google.com" || host.endsWith(".googleusercontent.com")) return;
 
   // 페이지 이동 요청은 네트워크 우선: 새 버전을 올리면 바로 반영되고, 오프라인이면 캐시된 화면을 보여줌
   if (event.request.mode === "navigate") {
