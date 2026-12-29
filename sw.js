@@ -1,4 +1,4 @@
-const CACHE_NAME = "overtime-manager-v5";
+const CACHE_NAME = "overtime-manager-v6";
 const APP_SHELL = [
   "./",
   "./index.html",

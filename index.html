@@ -69,8 +69,10 @@ details.settings[open]>summary:after{content:"－"}
 </style>
 </head>
 <body><main>
+<!-- auto-sync-marker: overtime-calendar-autosync-v6 -->
 <header class="top">
  <div class="line between"><h1>연간 초과근무수당 관리</h1><div class="top-controls"><button type="button" class="soft small" id="fullscreenBtn" hidden title="주소창과 하단 바 숨기기">전체화면</button><button type="button" class="soft theme-btn" id="themeBtn" data-mode="system" aria-label="화면 테마: 자동" title="화면 테마: 자동 (눌러서 변경)"><svg class="ic ic-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><svg class="ic ic-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></g></svg><svg class="ic ic-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg></button></div></div>
+ <p id="syncState" style="margin:6px 0 0;font-size:11px;font-weight:700"></p>
 </header>
 
 <section class="card daily-entry">
@@ -408,6 +410,17 @@ try{Object.assign(cal,JSON.parse(localStorage.getItem(CAL_KEY)||"{}"));}catch(e)
 if(!cal.holidayOverrides||typeof cal.holidayOverrides!=="object")cal.holidayOverrides={};
 function storeCal(){try{localStorage.setItem(CAL_KEY,JSON.stringify(cal));}catch(e){}}
 let calSeq=0,lastSyncAt=0,holItems=null,holMsg="",syncTime="";
+// 자동 동기화 상태: 실패하면 미반영(재시도 필요) 표시를 기기에 남겨, 앱을 다시 열거나 재연결될 때 먼저 다시 불러옴
+const CAL_PENDING_KEY="overtimeManager.calendarSyncPending";
+function calPending(){try{return localStorage.getItem(CAL_PENDING_KEY)==="1";}catch(e){return false;}}
+function setCalPending(v){try{localStorage.setItem(CAL_PENDING_KEY,v?"1":"0");}catch(e){}}
+function setSyncState(t,color){const el=$("syncState");if(el){el.textContent=t;el.style.color=color||"";}}
+function refreshSyncState(){
+ if(!cal.url)setSyncState("캘린더 동기화 미연결","#94a3b8");
+ else if(calPending())setSyncState("캘린더 동기화 실패 · 재연결 시 다시 시도","#e11d48");
+ else if(syncTime)setSyncState("캘린더 동기화됨 "+syncTime,"#0d9488");
+ else setSyncState("캘린더 동기화 연결됨","#0d9488");
+}
 function mdLabel(ds){return `${Number(ds.slice(5,7))}/${Number(ds.slice(8,10))}`;}
 // 공휴일 후보를 셀지 여부: 사용자가 정한 이름별 선택이 우선, 없으면 구글이 '공휴일'로 표시한 것만(구분 정보가 없으면 전부)
 function holidayPicked(it){const o=cal.holidayOverrides[it.title];return typeof o==="boolean"?o:it.pub!==false;}
@@ -419,6 +432,7 @@ function renderCalUi(){
  $("calPill").textContent=on?"연동 중":"미설정";
  $("leaveSyncRow").hidden=!on;
  if(!on)setLeaveStatus("");
+ refreshSyncState();
 }
 function renderSyncStatus(r){
  const parts=[];
@@ -459,8 +473,8 @@ async function syncLeave(manual){
  if(!cal.url)return;
  const y=year,m=month,r=getMonth(y,m);
  holItems=null;holMsg="";
- if(r.actual&&!manual){setLeaveStatus("실제 수당을 확정한 달이라 자동으로 바꾸지 않았습니다.");return;}
- const seq=++calSeq;setLeaveStatus("캘린더에서 불러오는 중...");
+ if(r.actual&&!manual){setLeaveStatus("실제 수당을 확정한 달이라 자동으로 바꾸지 않았습니다.");setSyncState("확정된 달 · 캘린더 자동 반영 안 함","#d97706");return;}
+ const seq=++calSeq;setLeaveStatus("캘린더에서 불러오는 중...");setSyncState("캘린더 동기화 불러오는 중...","#d97706");
  try{
   const q=new URLSearchParams({year:y,month:m,keywords:cal.keywords});
   if(cal.name)q.set("calendar",cal.name);
@@ -468,6 +482,8 @@ async function syncLeave(manual){
   const res=await fetch(cal.url+(cal.url.includes("?")?"&":"?")+q.toString(),{cache:"no-store"});
   const data=await res.json();
   if(!data.ok)throw new Error(data.error||"응답 오류");
+  // 빈/깨진 응답이 기존 입력값을 지우지 않도록, 숫자가 아니면 불러오기를 중단하고 기존 값을 유지
+  if(data.days==null||data.days===""||!Number.isFinite(Number(data.days)))throw new Error("연차 일수가 없는 응답");
   if(seq!==calSeq||y!==year||m!==month)return; // 불러오는 사이 다른 달로 옮겼으면 무시
   if(manual){r.inputs.leaveManual=false;r.inputs.holidayManual=false;} // '다시 불러오기'는 직접 고친 값도 캘린더 값으로 되돌림
   if(cal.holiday!==false){
@@ -479,11 +495,11 @@ async function syncLeave(manual){
   }
   if(!r.inputs.leaveManual){const days=Math.max(0,Math.round(Number(data.days)*2)/2);r.inputs.leaveCount=days;$("leaveCount").value=days;}
   persist();renderCalendar();renderMonths();refreshPreview();
-  lastSyncAt=Date.now();
+  lastSyncAt=Date.now();setCalPending(false);
   syncTime=new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
-  renderSyncStatus(r);renderHolidayChips();
+  renderSyncStatus(r);renderHolidayChips();refreshSyncState();
  }catch(e){
-  if(seq===calSeq)setLeaveStatus("캘린더를 불러오지 못해 기존 값을 유지했습니다.");
+  if(seq===calSeq){setCalPending(true);setLeaveStatus("캘린더를 불러오지 못해 기존 값을 유지했습니다. 재연결되면 자동으로 다시 시도합니다.");refreshSyncState();}
  }
 }
 function initYearSelect(){
@@ -507,14 +523,15 @@ $("calSave").addEventListener("click",()=>{
 });
 $("calClear").addEventListener("click",()=>{
  if(!confirm("캘린더 연동을 해제할까요? 이미 반영된 개인 휴가 값은 그대로 남습니다."))return;
- cal={url:"",keywords:"연차,반차",name:"",holiday:true,holidayOverrides:{}};holItems=null;holMsg="";storeCal();calSeq++;renderCalUi();
+ cal={url:"",keywords:"연차,반차",name:"",holiday:true,holidayOverrides:{}};holItems=null;holMsg="";setCalPending(false);syncTime="";storeCal();calSeq++;renderCalUi();
 });
 $("calCopy").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText($("gsCode").textContent.trim());alert("스크립트를 복사했습니다.");}
  catch(e){const r=document.createRange();r.selectNodeContents($("gsView"));const s=getSelection();s.removeAllRanges();s.addRange(r);alert("자동 복사가 안 되어 코드를 선택해 두었습니다. 길게 눌러 복사해 주세요.");}
 });
 // 앱으로 다시 돌아왔을 때(연차를 캘린더에 방금 추가한 경우 등) 30초 이상 지났으면 다시 불러옴
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastSyncAt>30000)syncLeave();});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&(calPending()||Date.now()-lastSyncAt>30000))syncLeave();});
+window.addEventListener("online",()=>{if(cal.url&&(calPending()||Date.now()-lastSyncAt>30000))syncLeave();});
 // 사용자가 직접 고친 공휴일·개인 휴가 칸은 그 달에 한해 자동 반영이 덮어쓰지 않도록 표시(프로그램이 넣은 값은 input 이벤트가 없어 표시되지 않음)
 $("holidayCount").addEventListener("input",()=>{getMonth().inputs.holidayManual=true;});
 $("leaveCount").addEventListener("input",()=>{getMonth().inputs.leaveManual=true;});
