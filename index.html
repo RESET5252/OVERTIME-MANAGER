@@ -69,10 +69,11 @@ details.settings[open]>summary:after{content:"－"}
 </style>
 </head>
 <body><main>
-<!-- auto-sync-marker: overtime-calendar-autosync-v6 -->
+<!-- auto-sync-marker: overtime-sheet-autosync-v7 -->
 <header class="top">
  <div class="line between"><h1>연간 초과근무수당 관리</h1><div class="top-controls"><button type="button" class="soft small" id="fullscreenBtn" hidden title="주소창과 하단 바 숨기기">전체화면</button><button type="button" class="soft theme-btn" id="themeBtn" data-mode="system" aria-label="화면 테마: 자동" title="화면 테마: 자동 (눌러서 변경)"><svg class="ic ic-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><svg class="ic ic-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></g></svg><svg class="ic ic-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg></button></div></div>
  <p id="syncState" style="margin:6px 0 0;font-size:11px;font-weight:700"></p>
+ <p id="sheetSyncState" style="margin:2px 0 0;font-size:11px;font-weight:700"></p>
 </header>
 
 <section class="card daily-entry">
@@ -161,7 +162,7 @@ details.settings[open]>summary:after{content:"－"}
   <details style="margin-top:12px">
    <summary class="muted" style="cursor:pointer">처음 한 번 설정하는 방법 (PC에서 진행)</summary>
    <ol class="muted" style="padding-left:18px;margin:8px 0">
-    <li>PC 브라우저에서 <b>script.google.com</b>에 접속해 연차를 적는 구글 계정으로 로그인하고 <b>새 프로젝트</b>를 만듭니다.</li>
+    <li>PC 브라우저에서 동기화용 구글 시트를 열고 <b>확장 프로그램 → Apps Script</b>로 들어갑니다. 아래쪽 <b>구글 시트 동기화</b> 설정과 같은 스크립트·같은 주소를 씁니다.</li>
     <li>기본 코드를 모두 지우고 아래 <b>스크립트 복사</b>로 복사한 코드를 붙여넣은 뒤 저장합니다.</li>
     <li>오른쪽 위 <b>배포 → 새 배포</b>, 유형은 <b>웹 앱</b>을 고릅니다.</li>
     <li>실행 사용자는 <b>나</b>, 액세스 권한은 <b>모든 사용자</b>로 두고 배포합니다. 캘린더 접근 권한 요청이 뜨면 승인합니다.</li>
@@ -173,9 +174,32 @@ details.settings[open]>summary:after{content:"－"}
   </details>
  </div>
 </details>
+
+<details class="card settings" id="sheetSettings">
+ <summary>구글 시트 동기화 <span class="pill" id="sheetPill">미설정</span></summary>
+ <div style="margin-top:13px">
+  <div class="field"><label for="sheetUrl">Apps Script 웹 앱 URL (캘린더 연동과 같은 주소)</label><input id="sheetUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></div>
+  <div class="muted" style="margin-top:8px">기록이 바뀌면 자동으로 구글 시트에 반영되고, 앱을 열 때 시트에서 자동으로 불러옵니다. 처음 연결할 때는 <b>시트에 반영</b>을 먼저 눌러 이 기기 기록을 시트로 보내세요. <b>시트에서 불러오기</b>를 직접 누르면 이 기기 기록을 시트 내용으로 덮어씁니다. 여기에 저장한 주소는 위 캘린더 연동에도 함께 쓰입니다(하나의 스크립트로 둘 다 처리).</div>
+  <div class="actions"><button type="button" class="primary" id="sheetSave" style="word-break:keep-all">주소 저장</button><button type="button" class="soft" id="sheetPull" style="word-break:keep-all">시트에서 불러오기</button><button type="button" class="soft" id="sheetPush" style="word-break:keep-all">시트에 반영</button></div>
+  <div class="muted" id="sheetStatus" style="margin-top:8px"></div>
+  <details style="margin-top:12px">
+   <summary class="muted" style="cursor:pointer">처음 한 번 설정하는 방법 (PC에서 진행)</summary>
+   <ol class="muted" style="padding-left:18px;margin:8px 0">
+    <li>PC 브라우저에서 동기화용 구글 시트를 열고 <b>확장 프로그램 → Apps Script</b>로 들어갑니다.</li>
+    <li>기존 코드를 모두 지우고 아래 <b>스크립트 복사</b>로 복사한 코드를 붙여넣은 뒤 저장합니다. 이 코드 하나로 캘린더 조회와 시트 동기화를 모두 처리합니다.</li>
+    <li>오른쪽 위 <b>배포 → 새 배포</b>, 유형은 <b>웹 앱</b>을 고릅니다.</li>
+    <li>실행 사용자는 <b>나</b>, 액세스 권한은 <b>모든 사용자</b>로 두고 배포합니다. 권한 요청이 뜨면 승인합니다.</li>
+    <li>나오는 <b>웹 앱 URL</b>을 복사해 위 칸에 붙여넣고 <b>주소 저장</b>을 누른 뒤, <b>시트에 반영</b>을 먼저 눌러 주세요.</li>
+   </ol>
+   <div class="muted">URL을 아는 사람은 기록을 보고 바꿀 수 있으니 다른 사람에게 공유하지 마세요. 코드를 교체한 뒤에는 <b>배포 → 배포 관리 → 연필(편집) → 버전: 새 버전 → 배포</b>를 해야 반영되며, 이때 URL은 그대로입니다.</div>
+   <button type="button" class="soft small" id="sheetCopy" style="margin-top:8px">스크립트 복사</button>
+  </details>
+ </div>
+</details>
 <script type="text/plain" id="gsCode">// 구글 캘린더에서 연차(반차) 일수와 공휴일 일수를 세어 돌려주는 웹 앱
 function doGet(e) {
   var p = e.parameter || {};
+  if (p.action === 'sync') return syncGet_(); // 시트 동기화 불러오기 (그 외는 캘린더 조회)
   var out;
   try {
     var year = Number(p.year), month = Number(p.month);
@@ -267,6 +291,70 @@ function findHolidayCalendar_() {
   }
   return null;
 }
+
+// ---- 구글 시트 동기화 (초과근무 기록을 이 스프레드시트에 저장/불러오기) ----
+var SYNC_HEADER = ['연도','월','공휴일','개인휴가','남은근무일','현재누적(분)','실제누적(분)','확정수당','원본JSON'];
+function syncSheet_(name) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  return sh;
+}
+function syncOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+function syncGet_() {
+  var sh = syncSheet_('월별기록');
+  var last = sh.getLastRow();
+  var db = { salary: { base: 0, conversion: 0 }, years: {} };
+  var months = 0;
+  if (last > 1) {
+    sh.getRange(2, 1, last - 1, 9).getValues().forEach(function (r) {
+      if (!r[0] || !r[1] || !r[8]) return;
+      var rec;
+      try { rec = JSON.parse(r[8]); } catch (err) { return; }
+      if (!db.years[r[0]]) db.years[r[0]] = { months: {} };
+      db.years[r[0]].months[r[1]] = rec;
+      months++;
+    });
+  }
+  var calSettings = null, updatedAt = '';
+  var cfg = syncSheet_('설정');
+  var clast = cfg.getLastRow();
+  if (clast > 1) cfg.getRange(2, 1, clast - 1, 2).getValues().forEach(function (r) {
+    if (r[0] === '급여기준') { try { db.salary = JSON.parse(r[1]); } catch (err) {} }
+    if (r[0] === '캘린더설정') { try { calSettings = JSON.parse(r[1]); } catch (err) {} }
+    if (r[0] === '마지막반영') updatedAt = String(r[1]);
+  });
+  return syncOut_({ ok: true, db: db, calSettings: calSettings, months: months, updatedAt: updatedAt });
+}
+function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var db = data.db || { salary: { base: 0, conversion: 0 }, years: {} };
+  var rows = [];
+  Object.keys(db.years || {}).sort().forEach(function (y) {
+    var months = (db.years[y] || {}).months || {};
+    Object.keys(months).sort(function (a, b) { return a - b; }).forEach(function (m) {
+      var rec = months[m] || {};
+      var inp = rec.inputs || {};
+      rows.push([Number(y), Number(m), inp.holidayCount || 0, inp.leaveCount || 0, inp.remainingDays || 0,
+        (inp.currentH || 0) * 60 + (inp.currentM || 0), (inp.actualH || 0) * 60 + (inp.actualM || 0),
+        rec.actual ? Math.round(rec.actual.pay || 0) : '', JSON.stringify(rec)]);
+    });
+  });
+  var sh = syncSheet_('월별기록');
+  sh.clearContents();
+  sh.getRange(1, 1, 1, 9).setValues([SYNC_HEADER]);
+  if (rows.length) sh.getRange(2, 1, rows.length, 9).setValues(rows);
+  var cfg = syncSheet_('설정');
+  cfg.clearContents();
+  cfg.getRange(1, 1, 1, 2).setValues([['항목', '값']]);
+  var cfgRows = [['급여기준', JSON.stringify(db.salary || { base: 0, conversion: 0 })]];
+  if (data.calSettings) cfgRows.push(['캘린더설정', JSON.stringify(data.calSettings)]);
+  if (data.updatedAt) cfgRows.push(['마지막반영', data.updatedAt]);
+  cfg.getRange(2, 1, cfgRows.length, 2).setValues(cfgRows);
+  return syncOut_({ ok: true, months: rows.length });
+}
 </script>
 
 
@@ -282,7 +370,7 @@ function findHolidayCalendar_() {
  <button class="soft" id="importBtn">백업 불러오기</button>
  <input id="importFile" type="file" accept="application/json" hidden>
 </div>
-<p class="notice">계산식: 시급=(기준급+전환급)÷30÷8. 지급 대상 시간은 max(0, 총 근무시간−필수 근무시간−14시간)이며, 수당은 지급 대상 시간×시급×1.5입니다. 데이터는 이 브라우저의 기기에 저장됩니다. 브라우저 데이터 삭제·기기 변경에 대비해 JSON 백업을 보관해 주세요. 공휴일·임시공휴일과 개인 휴가는 날짜가 아닌 일수로 입력합니다. 남은 근무일수도 직접 조정해 주세요.</p>
+<p class="notice">계산식: 시급=(기준급+전환급)÷30÷8. 지급 대상 시간은 max(0, 총 근무시간−필수 근무시간−14시간)이며, 수당은 지급 대상 시간×시급×1.5입니다. 데이터는 이 기기에 저장되고, 구글 시트 동기화를 연결하면 시트에도 자동으로 반영됩니다. 브라우저 데이터 삭제·기기 변경에 대비해 JSON 백업도 보관해 주세요. 공휴일·임시공휴일과 개인 휴가는 날짜가 아닌 일수로 입력합니다. 남은 근무일수도 직접 조정해 주세요.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -295,7 +383,7 @@ function loadDB(){
  try{raw=localStorage.getItem(KEY);const d=JSON.parse(raw||"null");if(d&&d.years)db=d;}
  catch(e){try{if(raw)localStorage.setItem(KEY+".corrupt",raw);}catch(_){}} // 손상된 데이터는 덮어쓰기 전에 별도 보관
 }
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert("저장 공간에 기록하지 못했습니다. JSON 백업을 먼저 해주세요.");}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert("저장 공간에 기록하지 못했습니다. JSON 백업을 먼저 해주세요.");}if(typeof markSheetDirty==="function")markSheetDirty();}
 function ymKey(y,m){return `${y}-${String(m).padStart(2,"0")}`;}
 function getYear(y){if(!db.years[y])db.years[y]={months:{}};return db.years[y];}
 function getMonth(y=year,m=month){
@@ -408,7 +496,7 @@ const CAL_KEY="overtimeManager.calendar";
 let cal={url:"",keywords:"연차,반차",name:"",holiday:true,holidayOverrides:{}};
 try{Object.assign(cal,JSON.parse(localStorage.getItem(CAL_KEY)||"{}"));}catch(e){}
 if(!cal.holidayOverrides||typeof cal.holidayOverrides!=="object")cal.holidayOverrides={};
-function storeCal(){try{localStorage.setItem(CAL_KEY,JSON.stringify(cal));}catch(e){}}
+function storeCal(){try{localStorage.setItem(CAL_KEY,JSON.stringify(cal));}catch(e){}if(typeof markSheetDirty==="function")markSheetDirty();}
 let calSeq=0,lastSyncAt=0,holItems=null,holMsg="",syncTime="";
 // 자동 동기화 상태: 실패하면 미반영(재시도 필요) 표시를 기기에 남겨, 앱을 다시 열거나 재연결될 때 먼저 다시 불러옴
 const CAL_PENDING_KEY="overtimeManager.calendarSyncPending";
@@ -508,11 +596,121 @@ function initYearSelect(){
  const ms=$("monthSelect");for(let m=1;m<=12;m++){const o=document.createElement("option");o.value=m;o.textContent=m+"월";ms.appendChild(o);}ms.value=month;
  ms.addEventListener("change",()=>{saveInputs();month=Number(ms.value);updateInputsFromRecord();renderAll();syncLeave();});
 }
+
+// ---- 구글 시트 동기화 (기록 변경 시 자동 반영, 앱 열 때 자동 불러오기) ----
+const SHEET_URL_KEY="overtimeManager.sheetUrl",SHEET_READY_KEY="overtimeManager.sheetSyncReady",
+      SHEET_DIRTY_KEY="overtimeManager.sheetSyncDirty",SHEET_AT_KEY="overtimeManager.sheetSyncAt",
+      SHEET_HASH_KEY="overtimeManager.sheetSyncHash";
+let sheetTimer=null,sheetSyncing=false,sheetSuppress=false;
+function sheetGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function sheetSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function sheetUrl(){return (sheetGet(SHEET_URL_KEY)||"").trim();}
+function sheetReady(){return sheetGet(SHEET_READY_KEY)==="1";}
+function sheetDirty(){return sheetGet(SHEET_DIRTY_KEY)==="1";}
+function sheetPayload(updatedAt){
+ return {db,calSettings:{keywords:cal.keywords,name:cal.name,holiday:cal.holiday!==false,holidayOverrides:cal.holidayOverrides||{}},updatedAt};
+}
+function sheetHash(){const p=sheetPayload("");return JSON.stringify(p);}
+function setSheetState(t,color){const el=$("sheetSyncState");if(el){el.textContent=t;el.style.color=color||"";}}
+function refreshSheetState(){
+ const pill=$("sheetPill");if(pill)pill.textContent=sheetUrl()?(sheetReady()?"연동 중":"첫 반영 필요"):"미설정";
+ if(!sheetUrl())setSheetState("시트 동기화 미연결","#94a3b8");
+ else if(!sheetReady())setSheetState("시트 동기화 첫 반영 필요","#d97706");
+ else if(sheetDirty())setSheetState("시트 동기화 반영 대기·실패","#e11d48");
+ else setSheetState("시트 동기화됨","#0d9488");
+}
+function setSheetStatus(t){const el=$("sheetStatus");if(el)el.textContent=t;}
+function markSheetDirty(){
+ if(sheetSuppress)return;
+ if(sheetHash()===(sheetGet(SHEET_HASH_KEY)||""))return; // 내용이 그대로면 반영하지 않음
+ sheetSet(SHEET_DIRTY_KEY,"1");refreshSheetState();scheduleSheetPush();
+}
+function scheduleSheetPush(){
+ if(!sheetUrl()||!sheetReady())return;
+ clearTimeout(sheetTimer);sheetTimer=setTimeout(()=>pushSheet(true),1500);
+}
+async function pushSheet(auto){
+ const url=sheetUrl();
+ if(!url){if(!auto)setSheetStatus("먼저 웹 앱 URL을 저장해 주세요.");return;}
+ if(auto&&!sheetReady())return;
+ if(!auto&&sheetReady()&&!confirm("이 기기 기록으로 시트 내용을 덮어쓸까요?"))return;
+ if(sheetSyncing){scheduleSheetPush();return;}
+ sheetSyncing=true;setSheetState("시트 동기화 반영 중...","#d97706");
+ if(!auto)setSheetStatus("시트에 반영하는 중...");
+ const updatedAt=new Date().toISOString(),hash=sheetHash();
+ try{
+  await fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(sheetPayload(updatedAt))});
+  sheetSet(SHEET_READY_KEY,"1");sheetSet(SHEET_DIRTY_KEY,"0");sheetSet(SHEET_AT_KEY,updatedAt);sheetSet(SHEET_HASH_KEY,hash);
+  refreshSheetState();
+  if(!auto)setSheetStatus("반영 요청 완료. 시트에서 기록이 들어왔는지 확인해 보세요.");
+ }catch(e){
+  sheetSet(SHEET_DIRTY_KEY,"1");setSheetState("시트 동기화 반영 실패","#e11d48");
+  if(!auto)setSheetStatus("반영 실패: "+e.message);
+ }finally{sheetSyncing=false;}
+}
+async function pullSheet(auto){
+ const url=sheetUrl();
+ if(!url){if(!auto)setSheetStatus("먼저 웹 앱 URL을 저장해 주세요.");return;}
+ if(auto&&!sheetReady())return;
+ if(auto&&sheetDirty()){scheduleSheetPush();return;}
+ if(!auto&&!confirm("시트 내용으로 이 기기 기록을 덮어쓸까요?\n시트가 비어 있으면 이 기기 기록이 사라집니다."))return;
+ if(!auto)setSheetStatus("시트에서 불러오는 중...");
+ try{
+  const res=await fetch(url+(url.includes("?")?"&":"?")+"action=sync",{cache:"no-store"});
+  const data=await res.json();
+  if(!data.ok||!data.db||!data.db.years)throw new Error(data.error||"형식이 올바르지 않아요.");
+  if(!data.months){
+   setSheetStatus("시트가 비어 있어 이 기기 기록을 지키기 위해 불러오기를 중단했어요. 시트에 반영을 눌러 주세요.");
+   setSheetState("빈 시트 보호됨 · 반영 필요","#d97706");return;
+  }
+  const lastAt=sheetGet(SHEET_AT_KEY)||"";
+  if(auto&&data.updatedAt&&lastAt&&data.updatedAt<=lastAt){refreshSheetState();return;}
+  sheetSuppress=true;
+  db=data.db;if(!db.salary)db.salary={base:0,conversion:0};
+  if(data.calSettings){
+   cal.keywords=data.calSettings.keywords||cal.keywords;
+   cal.name=data.calSettings.name||"";
+   cal.holiday=data.calSettings.holiday!==false;
+   if(data.calSettings.holidayOverrides)cal.holidayOverrides=data.calSettings.holidayOverrides;
+   storeCal();
+  }
+  persist();sheetSuppress=false;
+  sheetSet(SHEET_READY_KEY,"1");sheetSet(SHEET_DIRTY_KEY,"0");
+  sheetSet(SHEET_AT_KEY,data.updatedAt||new Date().toISOString());sheetSet(SHEET_HASH_KEY,sheetHash());
+  updateInputsFromRecord();renderAll();renderCalUi();refreshSheetState();
+  if(!auto)setSheetStatus("시트에서 불러왔어요.");
+ }catch(e){
+  sheetSuppress=false;setSheetState("시트 동기화 불러오기 실패","#e11d48");
+  if(!auto)setSheetStatus("불러오기 실패: "+e.message);
+ }
+}
+function initSheetSync(){
+ $("sheetUrl").value=sheetUrl();refreshSheetState();
+ $("sheetSave").addEventListener("click",()=>{
+  const url=$("sheetUrl").value.trim();
+  if(!/^https:\/\/script\.google\.com\/.+/.test(url)){alert("Apps Script 웹 앱 URL(https://script.google.com/...)을 입력해 주세요.");return;}
+  if(url!==sheetUrl()){sheetSet(SHEET_READY_KEY,"0");sheetSet(SHEET_AT_KEY,"");sheetSet(SHEET_HASH_KEY,"");sheetSet(SHEET_DIRTY_KEY,"1");}
+  sheetSet(SHEET_URL_KEY,url);
+  cal.url=url;storeCal();renderCalUi(); // 하나의 스크립트로 캘린더 조회도 처리하므로 주소 공유
+  refreshSheetState();
+  setSheetStatus(sheetReady()?"주소를 저장했어요.":"주소를 저장했어요. 처음에는 시트에 반영부터 눌러 주세요.");
+ });
+ $("sheetPull").addEventListener("click",()=>pullSheet(false));
+ $("sheetPush").addEventListener("click",()=>pushSheet(false));
+ $("sheetCopy").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText($("gsCode").textContent.trim());setSheetStatus("스크립트를 복사했어요. 시트 > 확장 프로그램 > Apps Script에 붙여넣으세요.");}
+  catch(e){alert("자동 복사가 안 됐습니다. 위 캘린더 연동 설정의 스크립트 복사를 이용해 주세요.");}
+ });
+ window.addEventListener("online",()=>{if(sheetDirty())scheduleSheetPush();});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&sheetDirty())scheduleSheetPush();});
+ if(sheetReady()){if(sheetDirty())scheduleSheetPush();else pullSheet(true);}
+}
+
 loadDB();initYearSelect();
 if(!db.salary)db.salary={base:0,conversion:0};
 const initialRecord=getMonth();
 updateInputsFromRecord();renderAll();
-renderCalUi();syncLeave();
+renderCalUi();syncLeave();initSheetSync();
 $("gsView").textContent=$("gsCode").textContent.trim();
 $("leaveSyncBtn").addEventListener("click",()=>syncLeave(true));
 $("calSave").addEventListener("click",()=>{
