@@ -69,7 +69,7 @@ details.settings[open]>summary:after{content:"－"}
 </style>
 </head>
 <body><main>
-<!-- auto-sync-marker: overtime-sheet-autosync-v7 -->
+<!-- auto-sync-marker: overtime-sheet-autosync-v8 -->
 <header class="top">
  <div class="line between"><h1>연간 초과근무수당 관리</h1><div class="top-controls"><button type="button" class="soft small" id="fullscreenBtn" hidden title="주소창과 하단 바 숨기기">전체화면</button><button type="button" class="soft theme-btn" id="themeBtn" data-mode="system" aria-label="화면 테마: 자동" title="화면 테마: 자동 (눌러서 변경)"><svg class="ic ic-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><svg class="ic ic-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></g></svg><svg class="ic ic-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg></button></div></div>
  <p id="syncState" style="margin:6px 0 0;font-size:11px;font-weight:700"></p>
@@ -81,7 +81,7 @@ details.settings[open]>summary:after{content:"－"}
  <div class="grid3">
   <div class="field"><label for="currentH">현재 누적 근무시간</label><input id="currentH" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
   <div class="field"><label for="currentM">현재 누적 근무분</label><input id="currentM" type="number" min="0" max="59" step="1" inputmode="numeric" value="0"></div>
-  <div class="field"><label for="remainingDaysInput">남은 근무일수</label><input id="remainingDaysInput" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
+  <div class="field"><label for="remainingDaysInput">남은 근무일수</label><input id="remainingDaysInput" type="number" min="0" step="0.5" inputmode="numeric" value="0"></div>
  </div>
  <div class="muted" style="margin-top:7px">남은 근무일은 하루 9시간 근무로 가정해 계산합니다.</div>
  <div class="result" style="margin-top:12px">
@@ -399,6 +399,10 @@ function getMonth(y=year,m=month){
    for(let i=0;i<370;i++){d.setDate(d.getDate()-1);const ds=dateStr(d.getFullYear(),d.getMonth()+1,d.getDate());if(isWeekday(ds)&&!excluded.has(ds)){asOf=ds;break;}}
   }
   let n=0;for(let d=1;d<=daysIn(y,m);d++){const ds=dateStr(y,m,d);if(ds>asOf&&isWeekday(ds)&&!excluded.has(ds))n++;}
+  if(y>currentYear||(y===currentYear&&m>currentMonth)){
+   let wd=0;for(let d=1;d<=daysIn(y,m);d++)if(isWeekday(dateStr(y,m,d)))wd++;
+   n=Math.max(0,wd-(Number(r.inputs.holidayCount)||0)-(Number(r.inputs.leaveCount)||0));
+  }else if(y<currentYear||(y===currentYear&&m<currentMonth))n=0;
   r.inputs.remainingDays=n;
  }
  return r;
@@ -432,7 +436,7 @@ function calcCalendar(y=year,m=month){
  let weekdays=0;for(let d=1;d<=daysIn(y,m);d++)if(isWeekday(dateStr(y,m,d)))weekdays++;
  const r=getMonth(y,m),holiday=Math.max(0,Number(r.inputs.holidayCount)||0),leave=Math.max(0,Number(r.inputs.leaveCount)||0);
  const deduct=holiday+leave,net=Math.max(0,weekdays-deduct);
- const remaining=Math.min(net,Math.max(0,Math.floor(Number(r.inputs.remainingDays)||0)));
+ const remaining=Math.min(net,Math.max(0,Math.round((Number(r.inputs.remainingDays)||0)*2)/2));
  return {weekdays,deduct,net,required:Math.round(net*8*60),remaining,holiday,leave};
 }
 function calcFor(totalMinutes,required,snap){
@@ -446,7 +450,7 @@ function updateInputsFromRecord(){
 }
 function saveInputs(){
  const r=getMonth();["currentH","currentM","actualH","actualM"].forEach(k=>r.inputs[k]=val(k));
- r.inputs.holidayCount=Math.floor(val("holidayCount"));r.inputs.leaveCount=halfVal("leaveCount");r.inputs.remainingDays=Math.floor(val("remainingDaysInput"));persist();
+ r.inputs.holidayCount=Math.floor(val("holidayCount"));r.inputs.leaveCount=halfVal("leaveCount");r.inputs.remainingDays=halfVal("remainingDaysInput");persist();
 }
 function renderMonths(){
  const container=$("months");container.innerHTML="";
@@ -465,7 +469,10 @@ function renderCalendar(){
  const c=calcCalendar();$("calendarTitle").textContent=`${year}년 ${month}월 휴일 및 근무일 입력`;
  $("weekdays").textContent=c.weekdays+"일";$("netDays").textContent=c.net+"일";$("deductDays").textContent=c.deduct+"일";$("requiredHours").textContent=mins(c.required);
  const remainInput=$("remainingDaysInput");remainInput.max=c.net;
- if(Number(remainInput.value)>c.net){remainInput.value=c.net;getMonth().inputs.remainingDays=c.net;persist();}
+ const rec=getMonth(),isFuture=year>currentYear||(year===currentYear&&month>currentMonth);
+ if(isFuture&&!rec.inputs.remainingManual&&Number(rec.inputs.remainingDays)!==c.net){
+  rec.inputs.remainingDays=c.net;remainInput.value=c.net;persist();
+ }else if(Number(remainInput.value)>c.net){remainInput.value=c.net;rec.inputs.remainingDays=c.net;persist();}
 }
 function refreshPreview(){
  const c=calcCalendar(),snap=snapshot();
@@ -733,7 +740,7 @@ window.addEventListener("online",()=>{if(cal.url&&(calPending()||Date.now()-last
 // 사용자가 직접 고친 공휴일·개인 휴가 칸은 그 달에 한해 자동 반영이 덮어쓰지 않도록 표시(프로그램이 넣은 값은 input 이벤트가 없어 표시되지 않음)
 $("holidayCount").addEventListener("input",()=>{getMonth().inputs.holidayManual=true;});
 $("leaveCount").addEventListener("input",()=>{getMonth().inputs.leaveManual=true;});
-["currentH","currentM","actualH","actualM","holidayCount","leaveCount","remainingDaysInput"].forEach(id=>$(id).addEventListener("input",()=>{saveInputs();renderCalendar();renderMonths();refreshPreview();}));
+["currentH","currentM","actualH","actualM","holidayCount","leaveCount","remainingDaysInput"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="remainingDaysInput")getMonth().inputs.remainingManual=true;saveInputs();renderCalendar();renderMonths();refreshPreview();}));
 $("saveSalary").addEventListener("click",()=>{db.salary=salary();persist();refreshPreview();alert("현재 급여 기준을 저장했습니다. 이미 확정한 월별 실제 수당은 변경되지 않습니다.");});
 $("saveActual").addEventListener("click",()=>{
  saveInputs();const c=calcCalendar(),snap=snapshot(),total=val("actualH")*60+val("actualM");
