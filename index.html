@@ -85,7 +85,7 @@ details.settings[open]>summary:after{content:"－"}
  </div>
  <div class="muted" style="margin-top:7px">남은 근무일은 하루 9시간 근무로 가정해 계산합니다.</div>
  <div class="result" style="margin-top:12px">
-  <div class="cap">예상 초과근무수당</div><div class="big" id="estimatePreview">-</div>
+  <div class="cap">예상 초과근무수당 (휴일근무 제외)</div><div class="big" id="estimatePreview">-</div>
   <div class="kv"><span>적용 시급</span><strong id="hourly">-</strong></div>
   <div class="kv"><span>남은 근무일수</span><strong id="remainingDays">-</strong></div>
   <div class="kv"><span>예상 총 근무시간</span><strong id="projected">-</strong></div>
@@ -109,13 +109,13 @@ details.settings[open]>summary:after{content:"－"}
   <div class="field"><label for="hwStart">시작시간</label><input id="hwStart" type="time"></div>
   <div class="field"><label for="hwEnd">종료시간</label><input id="hwEnd" type="time"></div>
  </div>
- <div class="muted" style="margin-top:8px">제외시간은 비업무 목적으로 자리를 비운 시간을 자발적으로 입력해 빼는 시간입니다. 휴일근무수당은 (종료−시작−제외시간)×시급×1.5로 계산합니다.</div>
+ <div class="muted" style="margin-top:8px">제외시간은 비업무 목적으로 자리를 비운 시간을 자발적으로 입력해 빼는 시간입니다. 휴일근무수당은 (종료−시작−제외시간)×시급×1.5로 계산합니다. 위 예상 초과근무수당에는 포함되지 않으며, 합계는 근무한 달 기준이라 실제 지급월과 다를 수 있습니다.</div>
  <button class="primary" id="hwAdd" style="width:100%;margin-top:10px">휴일근무 추가</button>
  <div id="hwList" style="margin-top:12px"></div>
  <div class="result" style="margin-top:12px">
   <div class="kv"><span>휴일근무 시간 합계</span><strong id="hwTotalTime">-</strong></div>
   <div class="kv"><span>휴일근무수당</span><strong id="hwPay">-</strong></div>
-  <div class="kv"><span>예상 수당 합계 (초과+휴일)</span><strong id="hwGrand">-</strong></div>
+  <div class="kv"><span>이 달 근무 기준 합계 (초과+휴일)</span><strong id="hwGrand">-</strong></div>
  </div>
 </section>
 
