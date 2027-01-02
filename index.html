@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="초과근무수당">
-<title>연간 초과근무수당 관리</title>
+<title>초과근무수당</title>
 <script>
 (function(){var t="system";try{t=localStorage.getItem("overtimeManager.theme")||"system";}catch(e){}
 var dark=t==="dark"||(t==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
@@ -71,7 +71,7 @@ details.settings[open]>summary:after{content:"－"}
 <body><main>
 <!-- auto-sync-marker: overtime-sheet-autosync-v8 -->
 <header class="top">
- <div class="line between"><h1>연간 초과근무수당 관리</h1><div class="top-controls"><button type="button" class="soft small" id="fullscreenBtn" hidden title="주소창과 하단 바 숨기기">전체화면</button><button type="button" class="soft theme-btn" id="themeBtn" data-mode="system" aria-label="화면 테마: 자동" title="화면 테마: 자동 (눌러서 변경)"><svg class="ic ic-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><svg class="ic ic-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></g></svg><svg class="ic ic-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg></button></div></div>
+ <div class="line between"><h1>초과근무수당</h1><div class="top-controls"><button type="button" class="soft small" id="fullscreenBtn" hidden title="주소창과 하단 바 숨기기">전체화면</button><button type="button" class="soft theme-btn" id="themeBtn" data-mode="system" aria-label="화면 테마: 자동" title="화면 테마: 자동 (눌러서 변경)"><svg class="ic ic-system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><svg class="ic ic-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></g></svg><svg class="ic ic-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg></button></div></div>
  <p id="syncState" style="margin:6px 0 0;font-size:11px;font-weight:700"></p>
  <p id="sheetSyncState" style="margin:2px 0 0;font-size:11px;font-weight:700"></p>
 </header>
@@ -97,6 +97,26 @@ details.settings[open]>summary:after{content:"－"}
   <div class="field"><label for="monthSelect">선택 월</label><select id="monthSelect"></select></div>
  </div>
  <div class="muted" style="margin-top:8px">누적 근무시간과 남은 근무일수를 입력하면 예상액이 자동으로 갱신됩니다. 예상액은 별도로 저장하지 않습니다.</div>
+</section>
+
+<section class="card">
+ <h2 id="holidayWorkTitle">휴일근무</h2>
+ <div class="grid">
+  <div class="field"><label for="hwDate">날짜</label><input id="hwDate" type="date"></div>
+  <div class="field"><label for="hwExclude">제외시간 (분)</label><input id="hwExclude" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
+ </div>
+ <div class="grid" style="margin-top:10px">
+  <div class="field"><label for="hwStart">시작시간</label><input id="hwStart" type="time"></div>
+  <div class="field"><label for="hwEnd">종료시간</label><input id="hwEnd" type="time"></div>
+ </div>
+ <div class="muted" style="margin-top:8px">제외시간은 비업무 목적으로 자리를 비운 시간을 자발적으로 입력해 빼는 시간입니다. 휴일근무수당은 (종료−시작−제외시간)×시급×1.5로 계산합니다.</div>
+ <button class="primary" id="hwAdd" style="width:100%;margin-top:10px">휴일근무 추가</button>
+ <div id="hwList" style="margin-top:12px"></div>
+ <div class="result" style="margin-top:12px">
+  <div class="kv"><span>휴일근무 시간 합계</span><strong id="hwTotalTime">-</strong></div>
+  <div class="kv"><span>휴일근무수당</span><strong id="hwPay">-</strong></div>
+  <div class="kv"><span>예상 수당 합계 (초과+휴일)</span><strong id="hwGrand">-</strong></div>
+ </div>
 </section>
 
 <section class="card">
@@ -387,8 +407,8 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){al
 function ymKey(y,m){return `${y}-${String(m).padStart(2,"0")}`;}
 function getYear(y){if(!db.years[y])db.years[y]={months:{}};return db.years[y];}
 function getMonth(y=year,m=month){
- const yy=getYear(y);if(!yy.months[m])yy.months[m]={dates:[],inputs:{currentH:0,currentM:0,asOfDate:"",actualH:0,actualM:0},estimate:null,actual:null};
- const r=yy.months[m];r.inputs=r.inputs||{};
+ const yy=getYear(y);if(!yy.months[m])yy.months[m]={dates:[],inputs:{currentH:0,currentM:0,asOfDate:"",actualH:0,actualM:0},estimate:null,actual:null,holidayWork:[]};
+ const r=yy.months[m];r.inputs=r.inputs||{};if(!Array.isArray(r.holidayWork))r.holidayWork=[];
  if(r.inputs.holidayCount===undefined)r.inputs.holidayCount=(r.dates||[]).filter(x=>x.type==="holiday"&&isWeekday(x.date)).length;
  if(r.inputs.leaveCount===undefined)r.inputs.leaveCount=(r.dates||[]).filter(x=>x.type==="leave"&&isWeekday(x.date)).length;
  if(r.inputs.remainingDays===undefined){
@@ -439,6 +459,38 @@ function calcCalendar(y=year,m=month){
  const remaining=Math.min(net,Math.max(0,Math.round((Number(r.inputs.remainingDays)||0)*2)/2));
  return {weekdays,deduct,net,required:Math.round(net*8*60),remaining,holiday,leave};
 }
+function hwMinutes(e){
+ const toMin=t=>{const p=String(t||"").split(":");return p.length===2?Number(p[0])*60+Number(p[1]):null;};
+ const st=toMin(e.start),en=toMin(e.end);
+ if(st===null||en===null)return 0;
+ let dur=en-st;if(dur<0)dur+=24*60;
+ return Math.max(0,dur-(Number(e.exclude)||0));
+}
+function holidayWorkCalc(snap){
+ const list=getMonth().holidayWork||[];
+ const total=list.reduce((a,e)=>a+hwMinutes(e),0);
+ return {list,total,pay:total/60*snap.hourly*1.5};
+}
+function renderHolidayWork(){
+ const snap=snapshot(),hw=holidayWorkCalc(snap);
+ $("holidayWorkTitle").textContent=`${year}년 ${month}월 휴일근무`;
+ const box=$("hwList");box.innerHTML="";
+ if(!hw.list.length){box.innerHTML='<div class="muted">등록된 휴일근무가 없습니다.</div>';}
+ hw.list.forEach((e,i)=>{
+  const row=document.createElement("div");row.className="line between";
+  row.style.cssText="padding:8px 0;border-bottom:1px solid var(--border)";
+  const left=document.createElement("div");
+  left.textContent=`${e.date} ${e.start}~${e.end}${Number(e.exclude)?` · 제외 ${e.exclude}분`:""} · ${mins(hwMinutes(e))}`;
+  const right=document.createElement("div");right.className="line";
+  const amt=document.createElement("strong");amt.textContent=fmt(hwMinutes(e)/60*snap.hourly*1.5);
+  const del=document.createElement("button");del.type="button";del.className="soft small";del.textContent="삭제";
+  del.addEventListener("click",()=>{getMonth().holidayWork.splice(i,1);persist();renderAll();});
+  right.append(amt,del);row.append(left,right);box.appendChild(row);
+ });
+ $("hwTotalTime").textContent=mins(hw.total);
+ $("hwPay").textContent=fmt(hw.pay);
+ return hw;
+}
 function calcFor(totalMinutes,required,snap){
  const eligible=Math.max(0,totalMinutes-required-14*60);
  return {totalMinutes,required,eligible,pay:eligible/60*snap.hourly*1.5};
@@ -480,9 +532,9 @@ function refreshPreview(){
  const projected=current+c.remaining*9*60,estimate=calcFor(projected,c.required,snap);
  $("hourly").textContent=fmt(snap.hourly);$("remainingDays").textContent=c.remaining+"일";$("projected").textContent=mins(projected);
  $("threshold").textContent=mins(c.required+14*60);$("eligible").textContent=mins(estimate.eligible);
- $("estimatePreview").textContent=fmt(estimate.pay);
+ $("estimatePreview").textContent=fmt(estimate.pay);const hw=holidayWorkCalc(snap);$("hwGrand").textContent=fmt(estimate.pay+hw.pay);
  const actualTotal=val("actualH")*60+val("actualM"),actual=calcFor(actualTotal,c.required,snap);
- $("actualPreview").textContent=fmt(actual.pay);$("actualTotal").textContent=mins(actualTotal);$("actualEligible").textContent=mins(actual.eligible);
+ $("actualPreview").textContent=fmt(actual.pay+holidayWorkCalc(snap).pay);$("actualTotal").textContent=mins(actualTotal);$("actualEligible").textContent=mins(actual.eligible);
 }
 function renderSaved(){
  const r=getMonth();
@@ -494,7 +546,7 @@ function renderAll(){
  $("monthSelect").value=month;$("year").value=year;
  $("calcTitle").textContent=`${year}년 ${month}월 예상 수당`;
  $("base").value=db.salary.base;$("conversion").value=db.salary.conversion;
- renderMonths();renderCalendar();refreshPreview();renderSaved();
+ renderMonths();renderCalendar();renderHolidayWork();refreshPreview();renderSaved();
 }
 function selectMonth(m){saveInputs();month=m;updateInputsFromRecord();renderAll();syncLeave();}
 
@@ -741,12 +793,23 @@ window.addEventListener("online",()=>{if(cal.url&&(calPending()||Date.now()-last
 $("holidayCount").addEventListener("input",()=>{getMonth().inputs.holidayManual=true;});
 $("leaveCount").addEventListener("input",()=>{getMonth().inputs.leaveManual=true;});
 ["currentH","currentM","actualH","actualM","holidayCount","leaveCount","remainingDaysInput"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="remainingDaysInput")getMonth().inputs.remainingManual=true;saveInputs();renderCalendar();renderMonths();refreshPreview();}));
+$("hwAdd").addEventListener("click",()=>{
+ const date=$("hwDate").value,start=$("hwStart").value,end=$("hwEnd").value,exclude=val("hwExclude");
+ if(!date||!start||!end){alert("날짜와 시작·종료시간을 입력해 주세요.");return;}
+ const [y,m]=date.split("-").map(Number);
+ if(y!==year||m!==month){alert(`선택한 달(${year}년 ${month}월)의 날짜를 입력해 주세요.`);return;}
+ if(hwMinutes({start,end,exclude})<=0){alert("제외시간이 근무시간보다 크거나 같습니다.");return;}
+ getMonth().holidayWork.push({date,start,end,exclude});
+ getMonth().holidayWork.sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+ persist();renderAll();
+});
 $("saveSalary").addEventListener("click",()=>{db.salary=salary();persist();refreshPreview();alert("현재 급여 기준을 저장했습니다. 이미 확정한 월별 실제 수당은 변경되지 않습니다.");});
 $("saveActual").addEventListener("click",()=>{
  saveInputs();const c=calcCalendar(),snap=snapshot(),total=val("actualH")*60+val("actualM");
- const out=calcFor(total,c.required,snap);
- if(!confirm(`${year}년 ${month}월 실제 수당 ${fmt(out.pay)}을 확정 저장할까요?`))return;
- getMonth().actual={...out,...snap,savedAt:new Date().toLocaleString("ko-KR")};persist();renderAll();
+ const out=calcFor(total,c.required,snap),hw=holidayWorkCalc(snap);
+ const grand=out.pay+hw.pay;
+ if(!confirm(`${year}년 ${month}월 실제 수당 ${fmt(grand)}을 확정 저장할까요? (초과 ${fmt(out.pay)} + 휴일 ${fmt(hw.pay)})`))return;
+ getMonth().actual={...out,pay:grand,overtimePay:out.pay,holidayPay:hw.pay,holidayMinutes:hw.total,...snap,savedAt:new Date().toLocaleString("ko-KR")};persist();renderAll();
 });
 $("export").addEventListener("click",()=>{
  saveInputs();const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
